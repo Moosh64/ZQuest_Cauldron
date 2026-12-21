@@ -7109,6 +7109,310 @@ int32_t writeheader(PACKFILE *f, zquestheader *Header)
     new_return(0);
 }
 
+int32_t writeheader192(PACKFILE* f, zquestheader* Header)
+{
+	char buf[280];
+	memset(buf, 0, sizeof(buf));
+
+	byte tempqrs[QUESTRULES_SIZE];
+	memcpy(tempqrs, quest_rules, QUESTRULES_SIZE);
+	memset(quest_rules, 0, QUESTRULES_NEW_SIZE);
+	// Unset legacy rules
+	set_qr(10, 0, tempqrs); // Start with 999 rupees
+	set_qr(12, 0, tempqrs); // 24 Heart Containers
+	set_qr(14, 0, tempqrs); // View overworld map
+	set_qr(20, 0, tempqrs); // Continue w/ Full Life
+	set_qr(32, 0, tempqrs); // Can keep old items
+	set_qr(35, 0, tempqrs); // No random clocks
+	set_qr(37, 0, tempqrs); // Breakable shields
+	set_qr(46, 0, tempqrs); // Dodongo color fix
+	set_qr(49, 0, tempqrs); // Wand uses magic
+	set_qr(50, 0, tempqrs); // Candle uses magic
+	set_qr(51, 0, tempqrs); // Boots uses magic
+	set_qr(56, 0, tempqrs); // Rope 2's don't flash
+	set_qr(57, 0, tempqrs); // Bubbles don't flash
+	set_qr(58, 0, tempqrs); // Ghini 2's blink
+	set_qr(60, 0, tempqrs); // Translucent Ghini 2's
+	set_qr(62, 0, tempqrs); // No melee weapon grabbing
+	{
+		if (zinit.counter[crMONEY] > 255)
+		{
+			set_qr(10, 1, tempqrs); // Start with 999 rupees
+		}
+
+		int32_t sz = subscreens_passive.size();
+		for (int32_t i = 0; i < sz; ++i)
+		{
+			int32_t sz2 = subscreens_passive[i].pages[0].size();
+			for (int32_t j = 0; j < sz2; ++j)
+			{
+				SubscrWidget* widg = subscreens_passive[i].pages[0].get_widget(j);
+				if (widg->getType() == widgLMETER)
+				{
+					SW_LifeMeter* lifemet = dynamic_cast<SW_LifeMeter*>(widg);
+					if (lifemet->rows == 3)
+					{
+						set_qr(12, 1, tempqrs); // 24 Heart Containers
+						i = sz;
+						j = sz2;
+					}
+				}
+			}
+		}
+
+		word dmap_count = count_dmaps();
+		for (int32_t i = 0; i < 256; ++i)
+		{
+			if (DMaps[i].flags & dmfVIEWMAP)
+			{
+				set_qr(14, 1, tempqrs); // View overworld map
+				break;
+			}
+		}
+
+		if (zinit.cont_heart>=100&&zinit.flags.get(INIT_FL_CONTPERCENT))
+		{
+			set_qr(20, 1, tempqrs); // Continue w/ Full Life
+		}
+
+		set_qr(35, 1, tempqrs); // No random clocks
+		word num_item_drop_sets = count_item_drop_sets();
+		bool found_clock = false;
+		for (int32_t i = 0; i < MAXITEMS; ++i)
+		{
+			switch (itemsbuf[i].family)
+			{
+			case itype_clock:
+				for (int32_t j = 0; j < num_item_drop_sets && !found_clock; ++j)
+				{
+					for (int32_t k = 0; k < 10; ++k)
+					{
+						if (item_drop_sets[j].item[k] == i && item_drop_sets[j].chance[k] > 0)
+						{
+							found_clock = true;
+							break;
+						}
+					}
+				}
+				if (itemsbuf[i].misc1 > 0)
+					set_qr(36, 1, tempqrs); // Temporary Clocks
+				break;
+			case itype_wand:
+				if (itemsbuf[i].cost_amount[0] > 0)
+					set_qr(49, 1, tempqrs); // Wand uses magic
+				break;
+			case itype_candle:
+				if (itemsbuf[i].cost_amount[0] > 0)
+					set_qr(50, 1, tempqrs); // Candle uses magic
+				break;
+			case itype_boots:
+				if (itemsbuf[i].cost_amount[0] > 0)
+					set_qr(51, 1, tempqrs); // Boots uses magic
+				break;
+			case itype_sword:
+				if (itemsbuf[i].flags & ITEM_FLAG7)
+					set_qr(62, 1, tempqrs); // No melee weapon grabbing
+				break;
+			}
+			if (itemsbuf[i].family!=itype_potion && itemsbuf[i].family != itype_shield)
+			{
+				if (itemsbuf[i].flags & ITEM_KEEPOLD)
+					set_qr(32, 1, tempqrs); // Can keep old items
+			}
+		}
+		if (!found_clock)
+		{
+			set_qr(35, 0, tempqrs); // No random clocks
+		}
+
+		for (int32_t i = 0; i < MAXGUYS; ++i)
+		{
+			if (guysbuf[i].flags & guy_bkshield) // burger king shield
+				set_qr(37, 1, tempqrs); // Breakable shields
+		}
+		if (guysbuf[eDODONGO].cset == 14)
+			set_qr(46, 1, tempqrs); // Dodongo color fix
+		if (!(guysbuf[eROPE2].flags2 & guy_flashing))
+			set_qr(56, 1, tempqrs); // Rope 2's don't flash
+		if (!(guysbuf[eBUBBLEST].flags2 & guy_flashing))
+			set_qr(57, 1, tempqrs); // Bubbles don't flash
+		if (guysbuf[eGHINI2].flags2 & guy_blinking)
+			set_qr(58, 1, tempqrs); // Ghini 2's blink
+		if (guysbuf[eGHINI2].flags2 & guy_transparent)
+			set_qr(60, 1, tempqrs); // Translucent Ghini 2's
+	}
+
+	// ID string
+	if (!pfwrite(Header->id_str, sizeof(Header->id_str), f))
+	{
+		new_return(1);
+	}
+
+	// Unused
+	if (!p_putc(0, f))
+	{
+		new_return(2);
+	}
+
+	// Version
+	if (!p_iputw(0x192, f))
+	{
+		new_return(3);
+	}
+
+	// Internal
+	if (!p_iputw(INTERNAL_VERSION, f))
+	{
+		new_return(4);
+	}
+
+	// Quest Number
+	if (!p_putc(Header->quest_number, f))
+	{
+		new_return(5);
+	}
+
+	// Quest Rules 1
+	if (!pfwrite(&tempqrs[0], 2, f))
+	{
+		new_return(6);
+	}
+
+	// Map Count
+	if (!p_putc(map_count, f))
+	{
+		new_return(7);
+	}
+
+	// Old String Count (unused?)
+	if (!p_putc(Header->old_str_count, f))
+	{
+		new_return(8);
+	}
+
+	// Tiles dataflag (is this an old feature for quests that didn't save tile data to the file?)
+	if (!p_putc(Header->data_flags[ZQ_TILES], f))
+	{
+		new_return(9);
+	}
+
+	// Midi Flags (Deprecated)
+	if (!pfwrite(&midi_flags[0], 4, f))
+	{
+		new_return(10);
+	}
+
+	// Cheats enabled
+	if (!p_putc(Header->data_flags[ZQ_CHEATS2], f))
+	{
+		new_return(11);
+	}
+
+	// Unused
+	if (!pfwrite(&buf[0], 14, f))
+	{
+		new_return(12);
+	}
+
+	// Quest Rules 2
+	if (!pfwrite(&tempqrs[2], 2, f))
+	{
+		new_return(13);
+	}
+
+	// Unused
+	if (!p_putc(0, f))
+	{
+		new_return(14);
+	}
+
+	// Version string
+	if (!pfwrite(&(Header->version[0]), 9, f))
+	{
+		new_return(15);
+	}
+
+	// Title
+	if (!pfwrite(&(Header->title[0]), 65, f))
+	{
+		new_return(16);
+	}
+
+	// Author
+	if (!pfwrite(&(Header->author[0]), 65, f))
+	{
+		new_return(17);
+	}
+
+	// Unused
+	if (!p_putc(0, f))
+	{
+		new_return(18);
+	}
+
+	// Password key (TODO: figure out how this is generated)
+	if (!p_iputw(0, f))
+	{
+		new_return(19);
+	}
+
+	// Password
+	if (!pfwrite(&(Header->password[0]), 30, f))
+	{
+		new_return(20);
+	}
+
+	// Min version
+	if (!pfwrite(&(Header->minver[0]), 9, f))
+	{
+		new_return(21);
+	}
+
+	// Build
+	if (!p_putc(182, f))
+	{
+		new_return(22);
+	}
+
+	// Use Keyfile
+	if (!p_putc(0, f))
+	{
+		new_return(23);
+	}
+
+	// unused
+	if (!pfwrite(&buf[0], 9, f))
+	{
+		new_return(24);
+	}
+
+	// Quest Rules 3
+	if (!pfwrite(&tempqrs[4], 16, f))
+	{
+		new_return(25);
+	}
+
+	// Midi Flags (new)
+	if (!pfwrite(&midi_flags[0], 32, f))
+	{
+		new_return(26);
+	}
+
+	// unused
+	if (!pfwrite(&buf[0], 18, f))
+	{
+		new_return(27);
+	}
+
+	// Template Path
+	if (!pfwrite(&(Header->templatepath[0]), 280, f))
+	{
+		new_return(28);
+	}
+
+	new_return(0);
+}
+
 int32_t writerules(PACKFILE *f, zquestheader *Header)
 {
     //these are here to bypass compiler warnings about unused arguments
@@ -7438,6 +7742,226 @@ int32_t writedoorcombosets(PACKFILE *f, zquestheader *Header)
     new_return(0);
 }
 
+int32_t writedoorcombosets192(PACKFILE* f, zquestheader* Header)
+{
+	// Count
+	if (!p_iputw(door_combo_set_count, f))
+	{
+		new_return(1);
+	}
+	char name[21];
+	for (int32_t i = 0; i < door_combo_set_count; ++i)
+	{
+		memset(name, 0, 21);
+		memcpy(name, DoorComboSetNames[i].c_str(), zc_min(DoorComboSetNames[i].size() + 1, 21));
+		// Name
+		if (!pfwrite(name, 21, f))
+		{
+			new_return(2);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(3);
+		}
+
+		DoorComboSet *d = &DoorComboSets[i];
+
+		// Up doors
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 4; ++j)
+			{
+				if (!p_iputw(d->doorcombo_u[i][j], f))
+				{
+					new_return(4);
+				}
+			}
+		}
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 4; ++j)
+			{
+				if (!p_putc(d->doorcset_u[i][j], f))
+				{
+					new_return(5);
+				}
+			}
+		}
+
+		// Down doors
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 4; ++j)
+			{
+				if (!p_iputw(d->doorcombo_d[i][j], f))
+				{
+					new_return(6);
+				}
+			}
+		}
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 4; ++j)
+			{
+				if (!p_putc(d->doorcset_d[i][j], f))
+				{
+					new_return(7);
+				}
+			}
+		}
+
+		// Left doors
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 6; ++j)
+			{
+				if (!p_iputw(d->doorcombo_l[i][j], f))
+				{
+					new_return(8);
+				}
+			}
+		}
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 6; ++j)
+			{
+				if (!p_putc(d->doorcset_l[i][j], f))
+				{
+					new_return(9);
+				}
+			}
+		}
+
+		// Right doors
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 6; ++j)
+			{
+				if (!p_iputw(d->doorcombo_r[i][j], f))
+				{
+					new_return(10);
+				}
+			}
+		}
+		for (int32_t i = 0; i < 9; ++i)
+		{
+			for (int32_t j = 0; j < 6; ++j)
+			{
+				if (!p_putc(d->doorcset_r[i][j], f))
+				{
+					new_return(11);
+				}
+			}
+		}
+
+		// Up Bomb Rubble
+		for (int32_t i = 0; i < 2; ++i)
+		{
+			if (!p_iputw(d->bombdoorcombo_u[i], f))
+			{
+				new_return(12);
+			}
+		}
+		for (int32_t i = 0; i < 2; ++i)
+		{
+			if (!p_putc(d->bombdoorcset_u[i], f))
+			{
+				new_return(13);
+			}
+		}
+
+		// Down Bomb Rubble
+		for (int32_t i = 0; i < 2; ++i)
+		{
+			if (!p_iputw(d->bombdoorcombo_d[i], f))
+			{
+				new_return(14);
+			}
+		}
+		for (int32_t i = 0; i < 2; ++i)
+		{
+			if (!p_putc(d->bombdoorcset_d[i], f))
+			{
+				new_return(15);
+			}
+		}
+
+		// Left Bomb Rubble
+		for (int32_t i = 0; i < 3; ++i)
+		{
+			if (!p_iputw(d->bombdoorcombo_l[i], f))
+			{
+				new_return(16);
+			}
+		}
+		for (int32_t i = 0; i < 3; ++i)
+		{
+			if (!p_putc(d->bombdoorcset_l[i], f))
+			{
+				new_return(16);
+			}
+		}
+
+		// Padding???
+		if (!p_putc(0, f))
+		{
+			new_return(17);
+		}
+
+		// Right Bomb Rubble
+		for (int32_t i = 0; i < 3; ++i)
+		{
+			if (!p_iputw(d->bombdoorcombo_r[i], f))
+			{
+				new_return(18);
+			}
+		}
+		for (int32_t i = 0; i < 3; ++i)
+		{
+			if (!p_putc(d->bombdoorcset_r[i], f))
+			{
+				new_return(19);
+			}
+		}
+
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(20);
+		}
+
+		// Walk Through
+		for (int32_t i = 0; i < 4; ++i)
+		{
+			if (!p_iputw(d->walkthroughcombo[i], f))
+			{
+				new_return(21);
+			}
+		}
+		for (int32_t i = 0; i < 4; ++i)
+		{
+			if (!p_putc(d->walkthroughcset[i], f))
+			{
+				new_return(22);
+			}
+		}
+
+		// Flags
+		if (!pfwrite(d->flags, 2, f))
+		{
+			new_return(23);
+		}
+
+		// Expansion
+		if (!pfwrite(d->expansion, 30, f))
+		{
+			new_return(23);
+		}
+	}
+	new_return(0);
+}
+
 int32_t write_one_dmap(PACKFILE* f, int index)
 {
 	DMaps[index].validate_subscreens();
@@ -7689,27 +8213,179 @@ int32_t writedmaps(PACKFILE *f, word, word, word start_dmap, word max_dmaps)
             new_return(5);
         }
         
-        
         for(int32_t i=start_dmap; i<start_dmap+dmap_count; i++)
 		{
 			if (auto ret = write_one_dmap(f, i))
 				return ret;
 		}
-		
+
         if(writecycle==0)
         {
             section_size=writesize;
         }
     }
-    
+
     if(writesize!=int32_t(section_size) && save_warn)
     {
         char ebuf[80];
         sprintf(ebuf, "%d != %d", writesize, int32_t(section_size));
         jwin_alert("Error:  writedmaps()","writesize != section_size",ebuf,NULL,"O&K",NULL,'k',0,get_zc_font(font_lfont));
     }
-    
+
     new_return(0);
+}
+
+int32_t writedmaps192(PACKFILE* f, word, word, word start_dmap, word max_dmaps)
+{
+	for (int32_t i = 0; i < OLDMAXDMAPS; ++i)
+	{
+		// Map
+		if (!p_putc(DMaps[i].map, f))
+		{
+			new_return(1);
+		}
+		// Level
+		if (!p_putc(DMaps[i].level, f))
+		{
+			new_return(2);
+		}
+		// XOff
+		if (!p_putc(DMaps[i].xoff, f))
+		{
+			new_return(3);
+		}
+		// Compass
+		if (!p_putc(DMaps[i].compass, f))
+		{
+			new_return(4);
+		}
+		// Color
+		if (!p_putc(DMaps[i].color, f))
+		{
+			new_return(5);
+		}
+		// MIDI
+		if (!p_putc(DMaps[i].midi, f))
+		{
+			new_return(6);
+		}
+		// Continue
+		if (!p_putc(DMaps[i].cont, f))
+		{
+			new_return(7);
+		}
+		// Type
+		if (!p_putc(DMaps[i].type, f))
+		{
+			new_return(8);
+		}
+		// Grid
+		for (int32_t j = 0; j < 8; ++j)
+		{
+			if (!p_putc(DMaps[i].grid[j], f))
+			{
+				new_return(9);
+			}
+		}
+		// Name
+		char name[22];
+		memset(name, 0, 22);
+		memcpy(name, DMaps[i].name, 21);
+		if (!pfwrite(name, 21, f))
+		{
+			new_return(10);
+		}
+		// Legacy Title
+		char title[22];
+		memset(title, 0, 22);
+		memcpy(title, DMaps[i].title.c_str(), zc_min(DMaps[i].title.size() + 1, 21));
+		if (!pfwrite(title, 21, f))
+		{
+			new_return(11);
+		}
+		// Intro
+		char intro[74];
+		memset(intro, 0, 73);
+		memcpy(intro, DMaps[i].intro, 73);
+		if (!pfwrite(intro, 73, f))
+		{
+			new_return(12);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(13);
+		}
+		// Minimap 1 Tile
+		if (!p_iputw(DMaps[i].minimap_1_tile, f))
+		{
+			new_return(14);
+		}
+		// Minimap 1 CSet
+		if (!p_putc(DMaps[i].minimap_1_cset, f))
+		{
+			new_return(15);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(16);
+		}
+		// Minimap 2 Tile
+		if (!p_iputw(DMaps[i].minimap_2_tile, f))
+		{
+			new_return(17);
+		}
+		// Minimap 2 CSet
+		if (!p_putc(DMaps[i].minimap_2_cset, f))
+		{
+			new_return(18);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(19);
+		}
+		// Large Map 1 Tile
+		if (!p_iputw(DMaps[i].largemap_1_tile, f))
+		{
+			new_return(20);
+		}
+		// Large Map 1 CSet
+		if (!p_putc(DMaps[i].largemap_1_cset, f))
+		{
+			new_return(21);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(22);
+		}
+		// Large Map 2 Tile
+		if (!p_iputw(DMaps[i].largemap_2_tile, f))
+		{
+			new_return(23);
+		}
+		// Large Map 2 CSet
+		if (!p_putc(DMaps[i].largemap_2_cset, f))
+		{
+			new_return(24);
+		}
+		// TMusic
+		char tmusic[57];
+		memset(tmusic, 0, 57);
+		memcpy(tmusic, DMaps[i].tmusic, 56);
+		if (!pfwrite(tmusic, 56, f))
+		{
+			new_return(25);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(26);
+		}
+	}
+	new_return(0);
 }
 
 int32_t writemisccolors(PACKFILE *f, zquestheader *Header)
@@ -8127,13 +8803,13 @@ int32_t writemisc(PACKFILE *f, zquestheader *Header)
 				new_return(18);
 			}
 		}
-		
+
 		//end string
 		if(!p_iputw(QMisc.endstring,f))
 		{
 			new_return(19);
 		}
-		
+
 		//V_MISC >= 8
 		for(int32_t i=0; i<shops; i++)
 		{
@@ -8146,12 +8822,12 @@ int32_t writemisc(PACKFILE *f, zquestheader *Header)
 			}
 		}
 		//V_MISC >= 9
-		for ( int32_t q = 0; q < 32; q++ ) 
+		for ( int32_t q = 0; q < 32; q++ )
 		{
 			if(!p_iputl(QMisc.questmisc[q],f))
 						new_return(21);
 		}
-		for ( int32_t q = 0; q < 32; q++ ) 
+		for ( int32_t q = 0; q < 32; q++ )
 		{
 			for ( int32_t j = 0; j < 128; j++ )
 			if(!p_putc(QMisc.questmisc_strings[q][j],f))
@@ -8160,14 +8836,14 @@ int32_t writemisc(PACKFILE *f, zquestheader *Header)
 		//V_MISC >= 11
 		if(!p_iputl(QMisc.zscript_last_compiled_version,f))
 			new_return(23);
-		
+
 		//V_MISC >= 12
 		for(int32_t q = 0; q < sprMAX; ++q)
 		{
 			if(!p_putc(QMisc.sprites[q],f))
 				new_return(24);
 		}
-		
+
 		//V_MISC >= 13
 		for(size_t q = 0; q < 64; ++q)
 		{
@@ -8205,27 +8881,338 @@ int32_t writemisc(PACKFILE *f, zquestheader *Header)
                     new_return(26);
 			}
 		}
-		
+
 		//V_MISC >= 14
 		for(int32_t q = 0; q < sfxMAX; ++q)
 		{
 			if(!p_putc(QMisc.miscsfx[q],f))
 				new_return(27);
 		}
-		
+
 		if(writecycle==0)
 		{
 			section_size=writesize;
 		}
 	}
-	
+
 	if(writesize!=int32_t(section_size) && save_warn)
 	{
 		char ebuf[80];
 		sprintf(ebuf, "%d != %d", writesize, int32_t(section_size));
 		jwin_alert("Error:  writemisc()","writesize != section_size",ebuf,NULL,"O&K",NULL,'k',0,get_zc_font(font_lfont));
 	}
-	
+
+	new_return(0);
+}
+
+int32_t writemisc192(PACKFILE* f, zquestheader* Header)
+{
+	// Shops
+	for (int32_t i = 0; i < 16; ++i)
+	{
+		// Items
+		for (int32_t j = 0; j < 3; ++j)
+		{
+			if (!p_putc(QMisc.shop[i].item[j], f))
+			{
+				new_return(1);
+			}
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(2);
+		}
+		// Price
+		for (int32_t j = 0; j < 3; ++j)
+		{
+			if (!p_iputw(QMisc.shop[i].price[j], f))
+			{
+				new_return(3);
+			}
+		}
+	}
+	// Info Shops
+	for (int32_t i = 0; i < 16; ++i)
+	{
+		// Strings
+		for (int32_t j = 0; j < 3; ++j)
+		{
+			if (!p_iputw(QMisc.info[i].str[j], f))
+			{
+				new_return(4);
+			}
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(5);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(6);
+		}
+		// Price
+		for (int32_t j = 0; j < 3; ++j)
+		{
+			if (!p_iputw(QMisc.info[i].price[j], f))
+			{
+				new_return(7);
+			}
+		}
+	}
+	// Warp Rings
+	for (int32_t i = 0; i < 8; ++i)
+	{
+		// DMaps
+		for (int32_t j = 0; j < 8; ++j)
+		{
+			if (!p_putc(QMisc.warp[i].dmap[j], f))
+			{
+				new_return(8);
+			}
+		}
+		// Screens
+		for (int32_t j = 0; j < 8; ++j)
+		{
+			if (!p_putc(QMisc.warp[i].scr[j], f))
+			{
+				new_return(9);
+			}
+		}
+		// Size
+		if (!p_putc(QMisc.warp[i].size, f))
+		{
+			new_return(10);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(11);
+		}
+	}
+	// Palcycles
+	for (int32_t i = 0; i < 256; ++i)
+	{
+		for (int32_t j = 0; j < 3; ++j)
+		{
+			// First
+			if (!p_putc(QMisc.cycles[i][j].first, f))
+			{
+				new_return(12);
+			}
+			// Count
+			if (!p_putc(QMisc.cycles[i][j].count, f))
+			{
+				new_return(13);
+			}
+			// Speed
+			if (!p_putc(QMisc.cycles[i][j].speed, f))
+			{
+				new_return(14);
+			}
+		}
+	}
+	// Wind Warps
+	for (int32_t i = 0; i < 9; ++i)
+	{
+		// DMap
+		if (!p_putc(QMisc.warp[8].dmap[i], f))
+		{
+			new_return(15);
+		}
+		// Screen
+		if (!p_putc(QMisc.warp[8].scr[i], f))
+		{
+			new_return(16);
+		}
+	}
+	// Triforce
+	for (int32_t i = 0; i < 8; ++i)
+	{
+		if (!p_putc(QMisc.triforce[i], f))
+		{
+			new_return(17);
+		}
+	}
+	// Misc colors
+	{
+		// Text
+		if (!p_putc(QMisc.colors.text, f))
+		{
+			new_return(18);
+		}
+		// Caption
+		if (!p_putc(QMisc.colors.caption, f))
+		{
+			new_return(19);
+		}
+		// OW BG
+		if (!p_putc(QMisc.colors.overw_bg, f))
+		{
+			new_return(20);
+		}
+		// DGN BG
+		if (!p_putc(QMisc.colors.dngn_bg, f))
+		{
+			new_return(21);
+		}
+		// DGN FG
+		if (!p_putc(QMisc.colors.dngn_fg, f))
+		{
+			new_return(22);
+		}
+		// Cave FG
+		if (!p_putc(QMisc.colors.cave_fg, f))
+		{
+			new_return(23);
+		}
+		// BS Dark
+		if (!p_putc(QMisc.colors.bs_dk, f))
+		{
+			new_return(24);
+		}
+		// BS Goal
+		if (!p_putc(QMisc.colors.bs_goal, f))
+		{
+			new_return(25);
+		}
+		// Compass LT
+		if (!p_putc(QMisc.colors.compass_lt, f))
+		{
+			new_return(26);
+		}
+		// Compass DK
+		if (!p_putc(QMisc.colors.compass_dk, f))
+		{
+			new_return(27);
+		}
+		// Subscr BG
+		if (!p_putc(QMisc.colors.subscr_bg, f))
+		{
+			new_return(28);
+		}
+		// Triframe
+		if (!p_putc(QMisc.colors.triframe_color, f))
+		{
+			new_return(29);
+		}
+		// Hero Dot
+		if (!p_putc(QMisc.colors.hero_dot, f))
+		{
+			new_return(30);
+		}
+		// BMap BG
+		if (!p_putc(QMisc.colors.bmap_bg, f))
+		{
+			new_return(31);
+		}
+		// BMap FG
+		if (!p_putc(QMisc.colors.bmap_fg, f))
+		{
+			new_return(32);
+		}
+	}
+	// Tiles & CSets
+	{
+		if (!p_putc(QMisc.colors.triforce_cset, f))
+		{
+			new_return(33);
+		}
+		if (!p_putc(QMisc.colors.triframe_cset, f))
+		{
+			new_return(34);
+		}
+		if (!p_putc(QMisc.colors.overworld_map_cset, f))
+		{
+			new_return(35);
+		}
+		if (!p_putc(QMisc.colors.dungeon_map_cset, f))
+		{
+			new_return(36);
+		}
+		if (!p_putc(QMisc.colors.blueframe_cset, f))
+		{
+			new_return(37);
+		}
+		if (!p_iputw(QMisc.colors.triforce_tile, f))
+		{
+			new_return(38);
+		}
+		if (!p_iputw(QMisc.colors.triframe_tile, f))
+		{
+			new_return(39);
+		}
+		if (!p_iputw(QMisc.colors.overworld_map_tile, f))
+		{
+			new_return(40);
+		}
+		if (!p_iputw(QMisc.colors.dungeon_map_tile, f))
+		{
+			new_return(41);
+		}
+		if (!p_iputw(QMisc.colors.blueframe_tile, f))
+		{
+			new_return(42);
+		}
+		if (!p_iputw(QMisc.colors.HCpieces_tile, f))
+		{
+			new_return(43);
+		}
+		if (!p_putc(QMisc.colors.HCpieces_cset, f))
+		{
+			new_return(44);
+		}
+	}
+	// Padding
+	for (int32_t i = 0; i < 7; ++i)
+	{
+		if (!p_putc(0, f))
+		{
+			new_return(45);
+		}
+	}
+	// Padding
+	for (int32_t i = 0; i < 256; ++i)
+	{
+		if (!p_putc(0, f))
+		{
+			new_return(46);
+		}
+	}
+	// Game Icons
+	for (int32_t i = 0; i < 4; ++i)
+	{
+		if (!p_iputw(QMisc.icons[i], f))
+		{
+			new_return(47);
+		}
+	}
+	// Ponds
+	for (int32_t i = 0; i < 16; ++i)
+	{
+		for (int32_t j = 0; j < 72; ++j)
+		{
+			if (!p_putc(0, f))
+			{
+				new_return(48);
+			}
+		}
+	}
+	// End String
+	if (!p_iputw(QMisc.endstring, f))
+	{
+		new_return(49);
+	}
+	// "Expansion"
+	for (int32_t i = 0; i < 196; ++i)
+	{
+		if (!p_putc(0, f))
+		{
+			new_return(50);
+		}
+	}
 	new_return(0);
 }
 
@@ -8754,6 +9741,49 @@ int32_t writeitems(PACKFILE *f, zquestheader *Header)
     new_return(0);
 }
 
+int32_t writeitems192(PACKFILE* f, zquestheader* Header)
+{
+	for (int32_t i = 0; i < 256; ++i)
+	{
+		// Tile
+		if (!p_iputw(itemsbuf[i].tile, f))
+		{
+			new_return(1);
+		}
+		// Flags
+		if (!p_putc(itemsbuf[i].misc_flags, f))
+		{
+			new_return(2);
+		}
+		// CSets
+		if (!p_putc(itemsbuf[i].csets, f))
+		{
+			new_return(3);
+		}
+		// Frames
+		if (!p_putc(itemsbuf[i].frames, f))
+		{
+			new_return(4);
+		}
+		// Speed
+		if (!p_putc(itemsbuf[i].speed, f))
+		{
+			new_return(5);
+		}
+		// Delay
+		if (!p_putc(itemsbuf[i].delay, f))
+		{
+			new_return(6);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(7);
+		}
+	}
+	new_return(0);
+}
+
 int32_t writeweapons(PACKFILE *f, zquestheader *Header)
 {
     //these are here to bypass compiler warnings about unused arguments
@@ -8859,6 +9889,49 @@ int32_t writeweapons(PACKFILE *f, zquestheader *Header)
     }
     
     new_return(0);
+}
+
+int32_t writeweapons192(PACKFILE* f, zquestheader* Header)
+{
+	for (int32_t i = 0; i < 256; ++i)
+	{
+		// Tile
+		if (!p_iputw(wpnsbuf[i].tile, f))
+		{
+			new_return(1);
+		}
+		// Misc
+		if (!p_putc(wpnsbuf[i].misc, f))
+		{
+			new_return(2);
+		}
+		// CSets
+		if (!p_putc(wpnsbuf[i].csets, f))
+		{
+			new_return(3);
+		}
+		// Frames
+		if (!p_putc(wpnsbuf[i].frames, f))
+		{
+			new_return(4);
+		}
+		// Speed
+		if (!p_putc(wpnsbuf[i].speed, f))
+		{
+			new_return(5);
+		}
+		// Type
+		if (!p_putc(wpnsbuf[i].type, f))
+		{
+			new_return(6);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(7);
+		}
+	}
+	new_return(0);
 }
 
 int32_t writemapscreen(PACKFILE *f, int32_t i, int32_t j)
@@ -9458,7 +10531,7 @@ int32_t writemaps(PACKFILE *f, zquestheader *)
 				new_return(6);
 			}
 			if(!valid) continue;
-			
+
 			{ //per-map info
 				for(int q = 0; q < 6; ++q)
 				{
@@ -9467,24 +10540,326 @@ int32_t writemaps(PACKFILE *f, zquestheader *)
 						new_return(7);
 				}
 			}
-			
+
 			for(int32_t j=0; j<MAPSCRS; j++)
 				writemapscreen(f,i,j);
 		}
-		
+
 		if(writecycle==0)
 		{
 			section_size=writesize;
 		}
 	}
-	
+
 	if(writesize!=int32_t(section_size) && save_warn)
 	{
 		char ebuf[80];
 		sprintf(ebuf, "%d != %d", writesize, int32_t(section_size));
 		jwin_alert("Error:  writemaps()","writesize != section_size",ebuf,NULL,"O&K",NULL,'k',0,get_zc_font(font_lfont));
 	}
-	
+
+	new_return(0);
+}
+
+int32_t writemaps192(PACKFILE* f, zquestheader*)
+{
+	for (int32_t i = 0; i < map_count; ++i)
+	{
+		for (int32_t j = 0; j < MAPSCRS; ++j)
+		{
+			mapscr* screen = &TheMaps[i * MAPSCRS + j];
+			// Valid
+			if (!p_putc(screen->valid, f))
+			{
+				new_return(1);
+			}
+			// Guy
+			if (!p_putc(screen->guy, f))
+			{
+				new_return(2);
+			}
+			// String
+			if (!p_iputw(screen->str, f))
+			{
+				new_return(3);
+			}
+			// Room Type
+			if (!p_putc(screen->room, f))
+			{
+				new_return(4);
+			}
+			// Item
+			if (!p_putc(screen->item, f))
+			{
+				new_return(5);
+			}
+			// Tile Warp Type
+			if (!p_putc(screen->tilewarptype[0], f))
+			{
+				new_return(6);
+			}
+			// Padding
+			if (!p_putc(0, f))
+			{
+				new_return(7);
+			}
+			// Door Combo Set
+			if (!p_iputw(screen->door_combo_set, f))
+			{
+				new_return(8);
+			}
+			// Warp Return X
+			if (!p_putc(screen->warpreturnx[0], f))
+			{
+				new_return(9);
+			}
+			// Warp Return Y
+			if (!p_putc(screen->warpreturny[0], f))
+			{
+				new_return(10);
+			}
+			// Stair X
+			if (!p_putc(screen->stairx, f))
+			{
+				new_return(11);
+			}
+			// Stair Y
+			if (!p_putc(screen->stairy, f))
+			{
+				new_return(12);
+			}
+			// Item X
+			if (!p_putc(screen->itemx, f))
+			{
+				new_return(13);
+			}
+			// Item Y
+			if (!p_putc(screen->itemy, f))
+			{
+				new_return(14);
+			}
+			// Color
+			if (!p_putc(screen->color, f))
+			{
+				new_return(15);
+			}
+			// Flags11
+			if (!p_putc(screen->flags11, f))
+			{
+				new_return(15);
+			}
+			// Doors
+			for (int32_t k = 0; k < 4; ++k)
+			{
+				if (!p_putc(screen->door[k], f))
+				{
+					new_return(16);
+				}
+			}
+			// Tile Warp DMap
+			if (!p_putc(screen->tilewarpdmap[0], f))
+			{
+				new_return(17);
+			}
+			// Tile Warp Screen
+			if (!p_putc(screen->tilewarpscr[0], f))
+			{
+				new_return(17);
+			}
+			// Exit Dir
+			if (!p_putc(screen->exitdir, f))
+			{
+				new_return(18);
+			}
+			// Buffer
+			if (!p_putc(0, f))
+			{
+				new_return(19);
+			}
+			// Enemies
+			for (int32_t k = 0; k < 10; ++k)
+			{
+				int32_t en = screen->enemy[k];
+				if (en > 0)
+					en -= 10;
+				if (!p_iputw(en, f))
+				{
+					new_return(20);
+				}
+			}
+			// Pattern
+			if (!p_putc(screen->pattern, f))
+			{
+				new_return(21);
+			}
+			// Side Warp Type
+			if (!p_putc(screen->sidewarptype[0], f))
+			{
+				new_return(22);
+			}
+			// Warp Arrival X
+			if (!p_putc(screen->warparrivalx, f))
+			{
+				new_return(23);
+			}
+			// Warp Arrival Y
+			if (!p_putc(screen->warparrivaly, f))
+			{
+				new_return(24);
+			}
+			// Path
+			for (int32_t k = 0; k < 4; ++k)
+			{
+				if (!p_putc(screen->path[k], f))
+				{
+					new_return(25);
+				}
+			}
+			// Side Warp Screen
+			if (!p_putc(screen->sidewarpscr[0], f))
+			{
+				new_return(26);
+			}
+			// Side Warp DMap
+			if (!p_putc(screen->sidewarpdmap[0], f))
+			{
+				new_return(27);
+			}
+			// Undercombo
+			if (!p_iputw(screen->undercombo, f))
+			{
+				new_return(28);
+			}
+			// Old Combo Page
+			if (!p_putc(screen->old_cpage, f))
+			{
+				new_return(29);
+			}
+			// Undercset
+			if (!p_putc(screen->undercset, f))
+			{
+				new_return(30);
+			}
+			// Catchall
+			if (!p_iputw(screen->catchall, f))
+			{
+				new_return(31);
+			}
+			// Flags1
+			if (!p_putc(screen->flags, f))
+			{
+				new_return(32);
+			}
+			// Flags2
+			if (!p_putc(screen->flags2, f))
+			{
+				new_return(33);
+			}
+			// Flags3
+			if (!p_putc(screen->flags3, f))
+			{
+				new_return(34);
+			}
+			// Layer Map
+			for (int32_t k = 0; k < 6; ++k)
+			{
+				if (!p_putc(screen->layermap[k], f))
+				{
+					new_return(35);
+				}
+			}
+			// Layer Screen
+			for (int32_t k = 0; k < 6; ++k)
+			{
+				if (!p_putc(screen->layerscreen[k], f))
+				{
+					new_return(36);
+				}
+			}
+			// Deprecated Layer Features
+			for (int32_t k = 0; k < 6*6; ++k)
+			{
+				if (!p_putc(0, f))
+				{
+					new_return(37);
+				}
+			}
+			// Layer Opacity
+			for (int32_t k = 0; k < 6; ++k)
+			{
+				if (!p_putc(screen->layeropacity[k], f))
+				{
+					new_return(38);
+				}
+			}
+			// Padding
+			if (!p_putc(0, f))
+			{
+				new_return(39);
+			}
+			// Timed Warp Tics
+			if (!p_iputw(screen->timedwarptics, f))
+			{
+				new_return(40);
+			}
+			// Padding
+			for (int32_t k = 0; k < 62; ++k)
+			{
+				if (!p_putc(0, f))
+				{
+					new_return(41);
+				}
+			}
+			// Secret Combos
+			for (int32_t k = 0; k < 128; ++k)
+			{
+				if (!p_iputw(screen->secretcombo[k], f))
+				{
+					new_return(42);
+				}
+			}
+			// Secret CSets
+			for (int32_t k = 0; k < 128; ++k)
+			{
+				if (!p_putc(screen->secretcset[k], f))
+				{
+					new_return(43);
+				}
+			}
+			// Secret Flags
+			for (int32_t k = 0; k < 128; ++k)
+			{
+				if (!p_putc(screen->secretflag[k], f))
+				{
+					new_return(44);
+				}
+			}
+			// Combo Data
+			for (int32_t k = 0; k < 176; ++k)
+			{
+				if (!p_iputw(screen->data[k], f))
+				{
+					new_return(45);
+				}
+			}
+			// Combo Flags
+			for (int32_t k = 0; k < 176; ++k)
+			{
+				if (!p_putc(screen->sflag[k], f))
+				{
+					new_return(46);
+				}
+			}
+			// Combo CSets
+			for (int32_t k = 0; k < 176; ++k)
+			{
+				if (!p_putc(screen->cset[k], f))
+				{
+					new_return(47);
+				}
+			}
+		}
+	}
 	new_return(0);
 }
 
@@ -9838,6 +11213,83 @@ int32_t writecombos(PACKFILE *f, word version, word build, word start_combo, wor
     new_return(0);
 }
 
+int32_t writecombos192(PACKFILE* f, word version, word build, word start_combo, word max_combos)
+{
+	word combos_used = count_combos();
+	// Number of Combos Used
+	if (!p_iputw(combos_used, f))
+	{
+		new_return(1);
+	}
+	for (int32_t i = 0; i < combos_used; ++i)
+	{
+		// Tile
+		if (!p_iputw(combobuf[i].tile, f))
+		{
+			new_return(2);
+		}
+		// Flip
+		if (!p_putc(combobuf[i].flip & 3, f))
+		{
+			new_return(3);
+		}
+		// Walk
+		if (!p_putc(combobuf[i].walk, f))
+		{
+			new_return(4);
+		}
+		// Type
+		if (!p_putc(combobuf[i].type, f))
+		{
+			new_return(5);
+		}
+		// CSet2
+		if (!p_putc(combobuf[i].csets, f))
+		{
+			new_return(6);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(7);
+		}
+		// Padding
+		if (!p_putc(0, f))
+		{
+			new_return(8);
+		}
+		// Frames
+		if (!p_putc(combobuf[i].frames, f))
+		{
+			new_return(9);
+		}
+		// Speed
+		if (!p_putc(combobuf[i].speed, f))
+		{
+			new_return(10);
+		}
+		// Next Combo
+		if (!p_iputw(combobuf[i].nextcombo, f))
+		{
+			new_return(11);
+		}
+		// Next CSet
+		if (!p_putc(combobuf[i].nextcset, f))
+		{
+			new_return(12);
+		}
+		for (int32_t j = 0; j < 11; ++j)
+		{
+			// Padding
+			if (!p_putc(0, f))
+			{
+				new_return(13);
+			}
+		}
+	}
+	new_return(0);
+}
+
 int32_t writecomboaliases(PACKFILE *f, word version, word build)
 {
     //these are here to bypass compiler warnings about unused arguments
@@ -10150,6 +11602,61 @@ int32_t writecolordata(PACKFILE *f, word version, word build, word start_cset, w
     new_return(0);
 }
 
+int32_t writecolordata192(PACKFILE* f, word version, word build, word start_cset, word max_csets)
+{
+	int32_t q = 0;
+	int32_t p = -15;
+	byte readable[48];
+	// Palettes (1.90)
+	for (int32_t i = 0; i < oldpoSPRITE; ++i)
+	{
+		memcpy(readable, &colordata[q * 48], 48);
+		if (!pfwrite(&colordata[q*48], 48, f))
+		{
+			new_return(1);
+		}
+		++q;
+		if (p > 0 && (p % 13) == 12)
+			q += 4;
+		++p;
+	}
+	// Palettes (1.92)
+	for (int32_t i = 0; i < newpdTOTAL - oldpdTOTAL; ++i)
+	{
+		memcpy(readable, &colordata[q * 48], 48);
+		if (!pfwrite(&colordata[q*48], 48, f))
+		{
+			new_return(3);
+		}
+		++q;
+		if (p > 0 && (p % 13) == 12)
+			q += 4;
+		++p;
+	}
+	for (int32_t i = 0; i < pdSPRITE; ++i)
+	{
+		memcpy(readable, &colordata[poSPRITE255 * 48 + i * 48], 48);
+		if (!pfwrite(&colordata[poSPRITE255 * 48 + i * 48], 48, f))
+		{
+			new_return(2);
+		}
+		++q;
+		++p;
+	}
+	// Palette Names
+	for (int32_t i = 0; i < 256; ++i)
+	{
+		char name[17];
+		memset(name, 0, 17);
+		memcpy(name, palnames[i], 16);
+		if (!pfwrite(&name, 17, f))
+		{
+			new_return(3);
+		}
+	}
+	new_return(0);
+}
+
 int32_t writestrings(PACKFILE *f, word version, word build, word start_msgstr, word max_msgstrs)
 {
     //these are here to bypass compiler warnings about unused arguments
@@ -10354,6 +11861,46 @@ int32_t writestrings(PACKFILE *f, word version, word build, word start_msgstr, w
     }
     
     new_return(0);
+}
+
+int32_t writestrings192(PACKFILE* f, word version, word build, word start_msgstr, word max_msgstrs)
+{
+	// Num strings
+	if (!p_iputw(msg_count, f))
+	{
+		new_return(1);
+	}
+
+	char empty[32];
+	memset(empty, 0, 32);
+	char buf[73];
+	for (int32_t i = 0; i < msg_count; ++i)
+	{
+		memset(buf, ' ', 73);
+		memcpy(buf, MsgStrings[i].s.c_str(), zc_min(MsgStrings[i].s.size() + 1, 73));
+		// String body
+		if (!pfwrite(buf, 73, f))
+		{
+			new_return(2);
+		}
+		// Unused
+		if (!p_putc(0, f))
+		{
+			new_return(3);
+		}
+		// Next string
+		if (!p_iputw(MsgStrings[i].nextstring, f))
+		{
+			new_return(4);
+		}
+		// Expansion
+		if (!pfwrite(empty, 32, f))
+		{
+			new_return(5);
+		}
+	}
+
+	new_return(0)
 }
 
 int32_t writestrings_text(PACKFILE *f)
@@ -10695,6 +12242,34 @@ int32_t writetiles(PACKFILE *f, word version, word build, int32_t start_tile, in
     new_return(0);
 }
 
+int32_t writetiles192(PACKFILE* f, word version, word build, int32_t start_tile, int32_t max_tiles)
+{
+	int32_t tiles_used = count_tiles(newtilebuf);
+	tiles_used = zc_min(tiles_used, ZC250MAXTILES);
+	// Number of tiles used
+	if (!p_iputw(tiles_used, f))
+	{
+		new_return(0);
+	}
+	for (int32_t i = 0; i < tiles_used; ++i)
+	{
+		// Write a 4 bit tile. 8 bit tiles will be color reduced in the process
+		byte temp_tile[128];
+		byte* di = temp_tile;
+		byte* src = newtilebuf[i].data;
+		for (int32_t si = 0; si < 256; si += 2)
+		{
+			*di = (src[si] & 15) + ((src[si + 1] & 15) << 4);
+			++di;
+		}
+		if (!pfwrite(temp_tile, 128, f))
+		{
+			new_return(2);
+		}
+	}
+	new_return(0);
+}
+
 /* MIDI Format
 section_id			LONG
 section_version		WORD
@@ -10830,6 +12405,61 @@ int32_t writemidis(PACKFILE *f)
     new_return(0);
 }
 
+int32_t writemidis192(PACKFILE* f)
+{
+	char name[20];
+	for (int32_t i = 0; i < MAXCUSTOMTUNES; ++i)
+	{
+		// The great mystery solved at last. These are just...which midi slots are in use. Huh.
+		if (get_bit(midi_flags, i))
+		{
+			// Name
+			memset(name, 0, 20);
+			memcpy(name, customtunes[i].title, 19);
+			if (!pfwrite(name, 20, f))
+			{
+				new_return(1);
+			}
+			// Start
+			if (!p_iputl(customtunes[i].start, f))
+			{
+				new_return(2);
+			}
+			// Loop Start
+			if (!p_iputl(customtunes[i].loop_start, f))
+			{
+				new_return(3);
+			}
+			// Loop End
+			if (!p_iputl(customtunes[i].loop_end, f))
+			{
+				new_return(4);
+			}
+			// Loop
+			if (!p_iputw(customtunes[i].loop, f))
+			{
+				new_return(5);
+			}
+			// Volume
+			if (!p_iputw(customtunes[i].volume, f))
+			{
+				new_return(6);
+			}
+			// Dummy
+			if (!p_iputl(0, f))
+			{
+				new_return(7);
+			}
+			// The midi itself
+			if (!write_midi((MIDI*)customtunes[i].data, f))
+			{
+				new_return(8);
+			}
+		}
+	}
+	new_return(0);
+}
+
 int32_t writecheats(PACKFILE *f, zquestheader *Header)
 {
     dword section_id=ID_CHEATS;
@@ -10899,6 +12529,23 @@ int32_t writecheats(PACKFILE *f, zquestheader *Header)
     }
     
     new_return(0);
+}
+
+int32_t writecheats192(PACKFILE* f, zquestheader* Header)
+{
+	if (Header->data_flags[ZQ_CHEATS2])
+	{
+		if (!p_iputl(zcheats.flags, f))
+		{
+			new_return(1);
+		}
+
+		if (!pfwrite(&zcheats.codes, sizeof(zcheats.codes), f))
+		{
+			new_return(2);
+		}
+	}
+	new_return(0);
 }
 
 int32_t writeguys(PACKFILE *f, zquestheader *Header)
@@ -13354,20 +15001,439 @@ int32_t writeinitdata(PACKFILE *f, zquestheader *)
 			new_return(70);
 		if (!p_putc(zinit.spriteflickertransp, f))
 			new_return(71);
-		
+
 		if(writecycle==0)
 		{
 			section_size=writesize;
 		}
 	}
-	
+
 	if(writesize!=int32_t(section_size) && save_warn)
 	{
 		char ebuf[80];
 		sprintf(ebuf, "%d != %d", writesize, int32_t(section_size));
 		jwin_alert("Error:  writeinitdata()","writesize != section_size",ebuf,NULL,"O&K",NULL,'k',0,get_zc_font(font_lfont));
 	}
-	
+
+	new_return(0);
+}
+
+byte getzinitlegacyitemlevel(byte ic)
+{
+	switch (ic)
+	{
+	case itype_ring:
+		if (zinit.get_item(iGRing))
+			return 4;
+		if (zinit.get_item(iRRing))
+			return 2;
+		if (zinit.get_item(iBRing))
+			return 1;
+		break;
+	case itype_sword:
+		if (zinit.get_item(iXSword))
+			return 8;
+		if (zinit.get_item(iMSword))
+			return 4;
+		if (zinit.get_item(iWSword))
+			return 2;
+		if (zinit.get_item(iSword))
+			return 1;
+		break;
+	case itype_shield:
+		if (zinit.get_item(iMShield))
+			return 4;
+		if (zinit.get_item(iShield))
+			return 2;
+		return 1;
+		break;
+	case itype_wallet:
+		if (zinit.get_item(iWallet999))
+			return 2;
+		if (zinit.get_item(iWallet500))
+			return 1;
+		break;
+	case itype_bracelet:
+		if (zinit.get_item(iL2Bracelet))
+			return 2;
+		if (zinit.get_item(iBracelet))
+			return 1;
+		break;
+	case itype_amulet:
+		if (zinit.get_item(iL2Amulet))
+			return 2;
+		if (zinit.get_item(iAmulet))
+			return 1;
+		break;
+	case itype_bow:
+		if (zinit.get_item(iBow2))
+			return 2;
+		if (zinit.get_item(iBow))
+			return 1;
+		break;
+	case itype_candle:
+		if (zinit.get_item(iRCandle))
+			return 2;
+		if (zinit.get_item(iBCandle))
+			return 1;
+		break;
+	case itype_brang:
+		if (zinit.get_item(iFBrang))
+			return 4;
+		if (zinit.get_item(iMBrang))
+			return 2;
+		if (zinit.get_item(iBrang))
+			return 1;
+		break;
+	case itype_arrow:
+		if (zinit.get_item(iGArrow))
+			return 4;
+		if (zinit.get_item(iSArrow))
+			return 2;
+		if (zinit.get_item(iArrow))
+			return 1;
+		break;
+	case itype_potion:
+		if (zinit.get_item(iRPotion))
+			return 2;
+		if (zinit.get_item(iBPotion))
+			return 1;
+		break;
+	}
+	return 0;
+}
+
+int32_t writeinitdata192(PACKFILE* f, zquestheader*)
+{
+	// Raft
+	if (!p_putc(zinit.get_item(iRaft) ? 1 : 0, f))
+	{
+		new_return(1);
+	}
+	// Ladder
+	if (!p_putc(zinit.get_item(iLadder) ? 1 : 0, f))
+	{
+		new_return(2);
+	}
+	// Book
+	if (!p_putc(zinit.get_item(iBook) ? 1 : 0, f))
+	{
+		new_return(3);
+	}
+	// Magic Key
+	if (!p_putc(zinit.get_item(iMKey) ? 1 : 0, f))
+	{
+		new_return(4);
+	}
+	// Flippers
+	if (!p_putc(zinit.get_item(iFlippers) ? 1 : 0, f))
+	{
+		new_return(5);
+	}
+	// Boots
+	if (!p_putc(zinit.get_item(iBoots) ? 1 : 0, f))
+	{
+		new_return(6);
+	}
+	// Rings
+	if (!p_putc(getzinitlegacyitemlevel(itype_ring), f))
+	{
+		new_return(7);
+	}
+	// Swords
+	if (!p_putc(getzinitlegacyitemlevel(itype_sword), f))
+	{
+		new_return(8);
+	}
+	// Shields
+	if (!p_putc(getzinitlegacyitemlevel(itype_shield), f))
+	{
+		new_return(9);
+	}
+	// Wallets
+	if (!p_putc(getzinitlegacyitemlevel(itype_wallet), f))
+	{
+		new_return(10);
+	}
+	// Bracelets
+	if (!p_putc(getzinitlegacyitemlevel(itype_bracelet), f))
+	{
+		new_return(11);
+	}
+	// Amulets
+	if (!p_putc(getzinitlegacyitemlevel(itype_amulet), f))
+	{
+		new_return(12);
+	}
+	// Bows
+	if (!p_putc(getzinitlegacyitemlevel(itype_bow), f))
+	{
+		new_return(13);
+	}
+	// Padding
+	for (int32_t i = 0; i < 32; ++i)
+	{
+		if (!p_putc(0, f))
+		{
+			new_return(30);
+		}
+	}
+	// Candles
+	if (!p_putc(getzinitlegacyitemlevel(itype_candle), f))
+	{
+		new_return(14);
+	}
+	// Boomerang
+	if (!p_putc(getzinitlegacyitemlevel(itype_brang), f))
+	{
+		new_return(15);
+	}
+	// Arrow
+	if (!p_putc(getzinitlegacyitemlevel(itype_arrow), f))
+	{
+		new_return(16);
+	}
+	// Potion
+	if (!p_putc(getzinitlegacyitemlevel(itype_potion), f))
+	{
+		new_return(17);
+	}
+	// Whistle
+	if (!p_putc(zinit.get_item(iWhistle) ? 1 : 0, f))
+	{
+		new_return(18);
+	}
+	// Bomb
+	if (!p_putc(zinit.counter[crBOMBS], f))
+	{
+		new_return(19);
+	}
+	// Super Bomb
+	if (!p_putc(zinit.counter[crSBOMBS], f))
+	{
+		new_return(20);
+	}
+	// Wand
+	if (!p_putc(zinit.get_item(iWand) ? 1 : 0, f))
+	{
+		new_return(21);
+	}
+	// Letter
+	if (!p_putc(zinit.get_item(iLetter) ? 1 : 0, f))
+	{
+		new_return(22);
+	}
+	// Lens
+	if (!p_putc(zinit.get_item(iLens) ? 1 : 0, f))
+	{
+		new_return(23);
+	}
+	// Hookshot
+	if (!p_putc(zinit.get_item(iHookshot) ? 1 : 0, f))
+	{
+		new_return(24);
+	}
+	// Bait
+	if (!p_putc(zinit.get_item(iBait) ? 1 : 0, f))
+	{
+		new_return(25);
+	}
+	// Hammer
+	if (!p_putc(zinit.get_item(iHammer) ? 1 : 0, f))
+	{
+		new_return(26);
+	}
+	// Dins
+	if (!p_putc(zinit.get_item(iDivineFire) ? 1 : 0, f))
+	{
+		new_return(27);
+	}
+	// Farore
+	if (!p_putc(zinit.get_item(iDivineEscape) ? 1 : 0, f))
+	{
+		new_return(28);
+	}
+	// Nayru
+	if (!p_putc(zinit.get_item(iDivineProtection) ? 1 : 0, f))
+	{
+		new_return(29);
+	}
+	// Padding
+	for (int32_t i = 0; i < 33; ++i)
+	{
+		if (!p_putc(0, f))
+		{
+			new_return(30);
+		}
+	}
+	// Starting HCs
+	if (!p_putc(zinit.mcounter[crLIFE] / zinit.hp_per_heart, f))
+	{
+		new_return(31);
+	}
+	// Starting HCs
+	if (!p_putc(zinit.counter[crLIFE] / zinit.hp_per_heart, f))
+	{
+		new_return(32);
+	}
+	// Continue HP
+	if (!p_putc(zinit.cont_heart, f))
+	{
+		new_return(33);
+	}
+	// HCPs
+	if (!p_putc(zinit.hcp, f))
+	{
+		new_return(34);
+	}
+	// Max Bombs
+	if (!p_putc(zinit.mcounter[crBOMBS], f))
+	{
+		new_return(35);
+	}
+	// Keys
+	if (!p_putc(zinit.counter[crKEYS], f))
+	{
+		new_return(36);
+	}
+	// Rupees
+	if (!p_iputw(zinit.counter[crMONEY], f))
+	{
+		new_return(37);
+	}
+	// Triforce
+	byte triforces = 0;
+	for (int32_t i = 1; i <= 8; ++i)
+		if (get_bit(zinit.mcguffin, i))
+			triforces |= (1 << (i-1));
+	if (!p_putc(triforces, f))
+	{
+		new_return(38);
+	}
+	// Maps
+	for (int32_t i = 0; i < 32; ++i)
+	{
+		if (!p_putc(zinit.map[i], f))
+		{
+			new_return(39);
+		}
+	}
+	// Compass
+	for (int32_t i = 0; i < 32; ++i)
+	{
+		if (!p_putc(zinit.compass[i], f))
+		{
+			new_return(40);
+		}
+	}
+	// Boss Key
+	for (int32_t i = 0; i < 32; ++i)
+	{
+		if (!p_putc(zinit.boss_key[i], f))
+		{
+			new_return(41);
+		}
+	}
+	// Temp Misc
+	byte tmpmisc[16];
+	memset(tmpmisc, 0, 16);
+	set_bit(tmpmisc, 0, zinit.flags.get(INIT_FL_CONTPERCENT));
+	set_bit(tmpmisc, 1, zinit.magicdrainrate < 2);
+	set_bit(tmpmisc, 2, zinit.flags.get(INIT_FL_CANSLASH));
+	if (!pfwrite(tmpmisc, 16, f))
+	{
+		new_return(42);
+	}
+	byte swords[4] = { iSword, iWSword, iMSword, iXSword };
+	// Sword Hearts
+	for (int32_t i = 0; i < 4; ++i)
+	{
+		if (!p_putc(itemsbuf[swords[i]].pickup_hearts, f))
+		{
+			new_return(43);
+		}
+	}
+	// Last Map
+	if (!p_putc(zinit.last_map, f))
+	{
+		new_return(44);
+	}
+	// Last Screen
+	if (!p_putc(zinit.last_screen, f))
+	{
+		new_return(45);
+	}
+	// Max Magic
+	if (!p_putc(zinit.mcounter[crMAGIC] / 32, f))
+	{
+		new_return(46);
+	}
+	// Magic
+	if (!p_putc(zinit.counter[crMAGIC] / 32, f))
+	{
+		new_return(47);
+	}
+	byte beam_percent = 0;
+	// Beam Hearts
+	for (int32_t i = 0; i < 4; ++i)
+	{
+		if (!p_putc(itemsbuf[swords[i]].misc1, f))
+		{
+			new_return(48);
+		}
+		if (itemsbuf[swords[i]].flags & ITEM_FLAG1)
+			beam_percent |= (1 << i);
+	}
+	if (!p_putc(beam_percent, f))
+	{
+		new_return(49);
+	}
+	// Beam Power
+	for (int32_t i = 0; i < 4; ++i)
+	{
+		if (!p_putc(itemsbuf[swords[i]].misc2, f))
+		{
+			new_return(50);
+		}
+	}
+	// Hookshot Links
+	if (!p_putc(itemsbuf[iHookshot].misc2, f))
+	{
+		new_return(51);
+	}
+	// More X
+	if (!p_putc(zinit.msg_more_x, f))
+	{
+		new_return(52);
+	}
+	// More Y
+	if (!p_putc(zinit.msg_more_y, f))
+	{
+		new_return(53);
+	}
+	// Subscreen Mode
+	if (!p_putc(1, f))
+	{
+		new_return(54);
+	}
+	// Start DMap
+	if (!p_putc(zinit.start_dmap, f))
+	{
+		new_return(55);
+	}
+	// Link Animation Style
+	if (!p_putc(0, f))
+	{
+		new_return(56);
+	}
+	// Padding
+	for (int32_t i = 0; i < 98; ++i)
+	{
+		if (!p_putc(0, f))
+		{
+			new_return(57);
+		}
+	}
 	new_return(0);
 }
 
@@ -13874,6 +15940,212 @@ static int32_t _save_unencoded_quest_int(const char *filename, bool compressed, 
 	return 0;
 }
 
+static int32_t _save_unencoded_quest_int_192(const char* filename, bool compressed, const char* afname)
+{
+	if (!afname) afname = filename;
+	reset_combo_animations();
+	reset_combo_animations2();
+	strcpy(header.id_str, QH_IDSTR);
+	header.zelda_version = 0x192;
+	header.internal = INTERNAL_VERSION;
+	header.data_flags[ZQ_TILES] = true;
+	header.data_flags[ZQ_CHEATS2] = 1;
+	header.build = 182;
+
+	for (int32_t i = 0; i < MAXCUSTOMMIDIS; i++)
+	{
+		set_bit(midi_flags, i, int32_t(customtunes[i].data != NULL));
+	}
+
+	box_start(1, "Saving Quest", get_zc_font(font_lfont), font, true);
+	box_out("Saving Quest (1.92)...");
+	box_eol();
+	box_eol();
+
+	std::string tmp_filename = util::create_temp_file_path(filename);
+	PACKFILE* f = pack_fopen_password(tmp_filename.c_str(), F_WRITE_PACKED, datapwd);
+	//PACKFILE* f = pack_fopen(tmp_filename.c_str(), F_WRITE_PACKED);
+
+	if (!f)
+		return 1;
+
+	box_out("Writing Header...");
+
+	if (writeheader192(f, &header) != 0)
+		return 2;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Strings...");
+
+	if (writestrings192(f, ZELDA_VERSION, VERSION_BUILD, 0, MAXMSGS) != 0)
+		return 3;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Doors...");
+
+	if (writedoorcombosets192(f, &header) != 0)
+		return 4;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing DMaps...");
+
+	if (writedmaps192(f, header.zelda_version, header.build, 0, MAXDMAPS) != 0)
+		return 5;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing &QMisc. Data...");
+
+	if (writemisc192(f, &header) != 0)
+		return 6;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Items...");
+
+	if (writeitems192(f, &header) != 0)
+		return 7;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Weapons...");
+
+	if (writeweapons192(f, &header) != 0)
+		return 8;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Maps...");
+
+	if (writemaps192(f, &header) != 0)
+		return 9;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Combos...");
+
+	if (writecombos192(f, header.zelda_version, header.build, 0, MAXCOMBOS) != 0)
+		return 10;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Color Data...");
+
+	if (writecolordata192(f, header.zelda_version, header.build, 0, newerpdTOTAL) != 0)
+		return 11;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Tiles...");
+
+	if (writetiles192(f, header.zelda_version, header.build, 0, NEWMAXTILES) != 0)
+		return 12;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing MIDIs...");
+
+	if (writemidis192(f) != 0)
+		return 13;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Cheat Codes...");
+
+	if (writecheats192(f, &header) != 0)
+		return 14;
+
+	box_out("okay.");
+	box_eol();
+
+	box_out("Writing Init. Data...");
+
+	if (writeinitdata192(f, &header) != 0)
+		return 15;
+
+	box_out("okay.");
+	box_eol();
+
+	pack_fclose(f);
+
+
+	if (header.use_keyfile && header.dirty_password)
+	{
+		char const* kfname = filename;
+		char keyfilename[2048] = { 0 };
+		zprint2("Writing key files for '%s'\n", kfname, ".zpwd", ".zcheat");
+
+		char temp_pw[QSTPWD_LEN] = { 0 };
+		uint ind = 0;
+		for (char const* ext : { "key","zpwd","zcheat" })
+		{
+			replace_extension(keyfilename, kfname, ext, 2047);
+			PACKFILE* fp = pack_fopen_password(keyfilename, F_WRITE, "");
+			char msg[80] = { 0 };
+			sprintf(msg, "ZQuest Auto-Generated Quest Password Key File.  DO NOT EDIT!");
+			msg[78] = 13;
+			msg[79] = 10;
+			pfwrite(msg, 80, fp);
+			p_iputw(header.zelda_version, fp);
+			p_putc(header.build, fp);
+			char const* pwd = header.password;
+			if (ind == 2) //.zcheat, hashed pwd
+			{
+				char hashmap = 'Z';
+				hashmap += 'Q';
+				hashmap += 'U';
+				hashmap += 'E';
+				hashmap += 'S';
+				hashmap += 'T';
+				for (int q = 0; q < QSTPWD_LEN; ++q)
+				{
+					temp_pw[q] = header.password[q];
+					temp_pw[q] += hashmap;
+				}
+				pwd = temp_pw;
+			}
+			pfwrite(pwd, strlen(pwd), fp);
+			pack_fclose(fp);
+			++ind;
+		}
+	}
+	int32_t ret = encode_file_007(tmp_filename.c_str(), filename, ((INTERNAL_VERSION + rand()) & 0xffff) + 0x413F0000, ENC_STR, ENC_METHOD_192B105); // ((INTERNAL_VERSION + rand()) & 0xffff) + 0x413F0000
+	// Erase temp filename
+	std::error_code ec;
+	if (fs::exists(tmp_filename))
+	{
+		fs::remove(tmp_filename, ec);
+	}/**/
+	/*// Move file to destination at end, to avoid issues with file being unavailable to test mode.
+	std::error_code ec;
+	fs::rename(tmp_filename, filename, ec);
+	if (ec)
+	{
+		al_trace("Error saving: %s\n", std::strerror(ec.value()));
+		return ec.value();
+	}/**/
+#ifdef __EMSCRIPTEN__
+	em_sync_fs();
+#endif
+
+	return 0;
+}
+
 // #ifdef _WIN32
 // static std::time_t to_time_t(FILETIME const& ft) {
 //     uint64_t t = (static_cast<uint64_t>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
@@ -14081,11 +16353,30 @@ int32_t save_unencoded_quest(const char *filename, bool compressed, const char *
 	return ret;
 }
 
+int32_t save_unencoded_quest_192(const char* filename, bool compressed, const char* afname)
+{
+	auto ret = _save_unencoded_quest_int_192(filename, compressed, afname);
+
+	fake_pack_writing = false;
+	if (ret)
+	{
+		box_out("-- Error saving quest file! --");
+		box_end(true);
+	}
+	else box_end(false);
+	return ret;
+}
+
 int32_t user_initiated_save_quest(const char* filename, const char* afname)
 {
 	bool compress = true;
 	if (util::get_ext(filename) == ".qsu") compress = false;
 	return save_unencoded_quest(filename, compress, afname);
+}
+
+int32_t user_initiated_save_quest_192(const char* filename, const char* afname)
+{
+	return save_unencoded_quest_192(filename, true, afname);
 }
 
 int32_t save_quest(const char *filename)

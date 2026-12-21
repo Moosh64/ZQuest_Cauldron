@@ -177,6 +177,7 @@ extern double auto_save_time_diff;
 extern int32_t ImportMapBias;                                   //tells what has precedence on map importing
 extern int32_t BrushWidth, BrushHeight;
 extern bool quit, saved, autosaved;
+extern bool saved192;
 extern bool __debug;
 extern int32_t LayerMaskInt[7];
 extern int32_t CurrentLayer;

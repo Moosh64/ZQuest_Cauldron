@@ -390,7 +390,9 @@ bool write_midi(MIDI *m,PACKFILE *f);
 int32_t load_quest(const char *filename, bool show_progress = true);
 int32_t load_tileset(const char *filename, dword tsetflags);
 int32_t user_initiated_save_quest(const char* filename, const char* afname);
+int32_t user_initiated_save_quest_192(const char* filename, const char* afname);
 int32_t save_unencoded_quest(const char *filename, bool compressed, const char* afname = NULL);
+int32_t save_unencoded_quest_192(const char* filename, bool compressed, const char* afname);
 int32_t save_timed_auto_backup(const char *original_filepath);
 int32_t save_quest(const char *filename);
 
@@ -400,6 +402,7 @@ bool load_msgstrs(const char *path, int32_t startstring);
 bool save_msgstrs(const char *path);
 bool save_msgstrs_text(const char *path);
 int32_t writestrings(PACKFILE *f, word version, word build, word start_msgstr, word max_msgstrs);
+int32_t writestrings192(PACKFILE* f, word version, word build, word start_msgstr, word max_msgstrs);
 int32_t writestrings_text(PACKFILE *f);
 
 bool save_strings_tsv(const char *path);
@@ -410,14 +413,18 @@ int32_t writestrings_tsv(PACKFILE *f);
 bool load_pals(const char *path, int32_t startcset);
 bool save_pals(const char *path);
 int32_t writecolordata(PACKFILE *f, word version, word build, word start_cset, word max_csets);
+int32_t writecolordata192(PACKFILE* f, word version, word build, word start_cset, word max_csets);
 
 int32_t writecombos(PACKFILE *f, word version, word build, word start_combo, word max_combos);
+int32_t writecombos192(PACKFILE* f, word version, word build, word start_combo, word max_combos);
 int32_t writecomboaliases(PACKFILE *f, word version, word build);
 
 int32_t writetiles(PACKFILE *f, word version, word build, int32_t start_tile, int32_t max_tiles);
+int32_t writetiles192(PACKFILE* f, word version, word build, int32_t start_tile, int32_t max_tiles);
 
 int32_t write_one_dmap(PACKFILE* f, int index);
 int32_t writedmaps(PACKFILE *f, word version, word build, word start_dmap, word max_dmaps);
+int32_t writedmaps192(PACKFILE* f, word version, word build, word start_dmap, word max_dmaps);
 
 bool save_guys(const char *path);
 bool load_guys(const char *path);
@@ -434,10 +441,12 @@ bool save_zqt(const char *path);
 void center_zq_class_dialogs();
 
 int32_t writeitems(PACKFILE *f, zquestheader *Header);
+int32_t writeitems192(PACKFILE* f, zquestheader* Header);
 int32_t writeweapons(PACKFILE *f, zquestheader *Header);
 int32_t writemisccolors(PACKFILE *f, zquestheader *Header);
 int32_t writegameicons(PACKFILE *f, zquestheader *Header);
 int32_t writedoorcombosets(PACKFILE *f, zquestheader *Header);
+int32_t writedoorcombosets192(PACKFILE* f, zquestheader* Header);
 int32_t write_one_subscreen(PACKFILE *f, zquestheader *Header, int32_t i);
 int32_t writeffscript(PACKFILE *f, zquestheader *Header);
 int32_t write_one_ffscript(PACKFILE *f, zquestheader *Header, int32_t i, script_data **script);

@@ -17,6 +17,8 @@ int32_t PickRuleset();
 int32_t PickRuleTemplate();
 int32_t onSave();
 int32_t onSaveAs();
+bool stripExtension(char* path);
+int32_t onSave192();
 int32_t open_quest(char const* path);
 int32_t customOpen(char const* path);
 char* get_qst_name(char const* def_path = nullptr);

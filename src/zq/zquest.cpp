@@ -598,6 +598,7 @@ double auto_save_time_diff = 0;
 int32_t ImportMapBias = 0;                                          //tells what has precedence on map importing
 int32_t BrushWidth=1, BrushHeight=1;
 bool saved = true, autosaved = true;
+bool saved192 = true;
 bool __debug=false;
 int32_t LayerMaskInt[7]={0};
 int32_t CurrentLayer=0;
@@ -670,6 +671,7 @@ void set_last_timed_save(char const* buf)
 void mark_save_dirty()
 {
 	saved = false;
+	saved192 = false;
 	autosaved = false;
 }
 
@@ -1067,6 +1069,7 @@ enum
 	MENUID_FILE_SAVE,
 	MENUID_FILE_SAVEAS,
 	MENUID_FILE_REVERT,
+	MENUID_FILE_SAVE192
 };
 
 static NewMenu file_menu
@@ -1076,6 +1079,7 @@ static NewMenu file_menu
 	{ "Recent", &recent_menu },
 	{},
 	{ "&Save", onSave, MENUID_FILE_SAVE },
+	{ "Save 1.92", onSave192, MENUID_FILE_SAVE192 },
 	{ "Save &as...", onSaveAs, MENUID_FILE_SAVEAS },
 	{ "&Revert", onRevert, MENUID_FILE_REVERT },
 	{},
@@ -26326,6 +26330,7 @@ int32_t main(int32_t argc,char **argv)
 		++frame;
 		
 		file_menu.disable_uid(MENUID_FILE_SAVE, saved||OverwriteProtection);
+		file_menu.disable_uid(MENUID_FILE_SAVE192, saved192 || OverwriteProtection);
 		file_menu.disable_uid(MENUID_FILE_REVERT, saved||OverwriteProtection);
 		
 		fixtools_menu.disable_uid(MENUID_FIXTOOL_OLDSTRING,

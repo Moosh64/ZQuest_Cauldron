@@ -499,6 +499,73 @@ int32_t onSaveAs()
 	return D_O_K;
 }
 
+bool stripExtension(char* path)
+{
+	int32_t l = (int32_t)strlen(path);
+	while (path[l] != '.' && l > 0)
+	{
+		--l;
+		if (path[l] == '.')
+		{
+			path[l] = 0;
+			break;
+		}
+		path[l] = 0;
+	}
+	return l != 0;
+}
+
+int32_t onSave192()
+{
+	if(!saved)
+		onSave();
+	restore_mouse();
+
+	if (disable_saving)
+	{
+		if (alert_confirm("Saving not allowed", "This qst is in a backup folder, so it is read-only."))
+			return D_O_K;
+		return D_O_K;
+	}
+
+	if (!first_save)
+	{
+		if (alert_confirm("Saving not allowed", "A quest cannot be saved in the 1.92b182 format on its first load. Save as a 2.55 quest first."))
+			return D_O_K;
+		return D_O_K;
+	}
+
+	char buf[256 + 20], name[256], newName[256], newPath[256];
+	extract_name(filepath, name, FILENAMEALL);
+	strcpy(newPath, filepath);
+	strcpy(newName, name);
+
+	if (!stripExtension(newPath))
+		return D_O_K;
+	if (!stripExtension(newName))
+		return D_O_K;
+
+	sprintf(newPath, "%s%s", newPath, "_192.qst");
+	sprintf(newName, "%s%s", newName, "_192.qst");
+
+	int32_t ret = user_initiated_save_quest_192(newPath, newPath);
+	if (!ret)
+	{
+		sprintf(buf, "Saved %s", newName);
+		jwin_alert("ZQuest", buf, NULL, NULL, "O&K", NULL, 'k', 0, get_zc_font(font_lfont));
+		saved192 = true;
+		first_save = true;
+		header.dirty_password = false;
+	}
+	else
+	{
+		sprintf(buf, "Error saving %s", newName);
+		jwin_alert("Error", buf, NULL, NULL, "O&K", NULL, 'k', 0, get_zc_font(font_lfont));
+	}
+
+	return D_O_K;
+}
+
 int32_t open_quest(char const* path)
 {
 	std::error_code ec;
