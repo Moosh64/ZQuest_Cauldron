@@ -12253,10 +12253,24 @@ int32_t writetiles192(PACKFILE* f, word version, word build, int32_t start_tile,
 	}
 	for (int32_t i = 0; i < tiles_used; ++i)
 	{
+		// Rearrange player tiles from new defaults to 1.92 ones
+		// This is to match them with the scrambling in readtiles() in qst.cpp
+		// Despite seeming arbitrary and dumb, the tile scrambling serves a
+		// functional purpose in 2.55 and without it LTMs break.
+		// So it's a hack, but a necessary hack we need to undo.
+		int32_t i_real = i;
+		switch (i)
+		{
+		case 23: i_real = 26; break;
+		case 24: i_real = 23; break;
+		case 25: i_real = 24; break;
+		case 26: i_real = 25; break;
+		}
+
 		// Write a 4 bit tile. 8 bit tiles will be color reduced in the process
 		byte temp_tile[128];
 		byte* di = temp_tile;
-		byte* src = newtilebuf[i].data;
+		byte* src = newtilebuf[i_real].data;
 		for (int32_t si = 0; si < 256; si += 2)
 		{
 			*di = (src[si] & 15) + ((src[si + 1] & 15) << 4);
