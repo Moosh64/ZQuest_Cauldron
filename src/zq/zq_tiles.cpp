@@ -926,8 +926,8 @@ void draw_layer_button(BITMAP *dest,int32_t x,int32_t y,int32_t w,int32_t h,cons
 	clear_bitmap(tmp);
 	if(dis)
 	{
-		textout_ex(tmp,font,buf,1,1,jwin_pal[jcLIGHT],-1);
-		textout_ex(tmp,font,buf,0,0,jwin_pal[jcDISABLED_FG],-1);
+		textout_ex(tmp,font,buf,1,1,jwin_pal[jcDISABLED_TEXT_BG],-1);
+		textout_ex(tmp,font,buf,0,0,jwin_pal[jcDISABLED_TEXT_FG],-1);
 	}
 	else
 		textout_ex(tmp,font,buf,0,0,jwin_pal[jcBOXFG],-1);

@@ -207,13 +207,13 @@ void MenuItem::draw(BITMAP* dest, uint x, uint y, uint style, byte drawflags, op
 				uint subt_xoff = shiftsub ? arrowsz*2 : 0;
 				if(dis)
 				{
-					gui_textout_ex(dest, text.c_str(), x+lb+1, y+vb, jwin_pal[jcLIGHT], -1, 0);
-					gui_textout_ex(dest, text.c_str(), x+lb, y+vb-1, jwin_pal[jcMEDDARK], -1, 0);
+					gui_textout_ex(dest, text.c_str(), x+lb+1, y+vb, jwin_pal[jcDISABLED_TEXT_BG], -1, 0);
+					gui_textout_ex(dest, text.c_str(), x+lb, y+vb-1, jwin_pal[jcDISABLED_TEXT_FG], -1, 0);
 					
 					if(!subtext.empty())
 					{
-						gui_textout_ex(dest, subtext.c_str(), x+w-rb-gui_strlen(subtext.c_str())-subt_xoff+1, y+vb, jwin_pal[jcLIGHT], -1, 0);
-						gui_textout_ex(dest, subtext.c_str(), x+w-rb-gui_strlen(subtext.c_str())-subt_xoff, y+vb-1, jwin_pal[jcMEDDARK], -1, 0);
+						gui_textout_ex(dest, subtext.c_str(), x+w-rb-gui_strlen(subtext.c_str())-subt_xoff+1, y+vb, jwin_pal[jcDISABLED_TEXT_BG], -1, 0);
+						gui_textout_ex(dest, subtext.c_str(), x+w-rb-gui_strlen(subtext.c_str())-subt_xoff, y+vb-1, jwin_pal[jcDISABLED_TEXT_FG], -1, 0);
 					}
 				}
 				else

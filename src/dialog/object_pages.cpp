@@ -160,8 +160,8 @@ void ObjectTemplate::draw_info()
 			if(disabled_cb(indx-1))
 			{
 				draw_dis_checkbox(screen, cb_x, cb_y, cbox_h, cbox_h, false);
-				textprintf_ex(screen, tfont, cb_x+cbox_h+2+1, cb_y+1, jwin_pal[jcLIGHT], jwin_pal[jcBOX], "%s", name->c_str());
-				textprintf_ex(screen, tfont, cb_x+cbox_h+2, cb_y, jwin_pal[jcDISABLED_FG], -1, "%s", name->c_str());
+				textprintf_ex(screen, tfont, cb_x+cbox_h+2+1, cb_y+1, jwin_pal[jcDISABLED_TEXT_BG], jwin_pal[jcBOX], "%s", name->c_str());
+				textprintf_ex(screen, tfont, cb_x+cbox_h+2, cb_y, jwin_pal[jcDISABLED_TEXT_FG], -1, "%s", name->c_str());
 			}
 			else
 			{

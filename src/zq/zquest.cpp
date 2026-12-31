@@ -5395,13 +5395,13 @@ void draw_screenunit(int32_t unit, int32_t flags)
 				font = get_zc_font(font_lfont_l);
 				
 				int32_t space = text_length(font, "255")+2, spc_s = text_length(font, "S")+2, spc_m = text_length(font, "M")+2;
-				textprintf_disabled(txtbmp,font,0,0,jwin_pal[jcLIGHT],jwin_pal[jcMEDDARK],"M");
+				textprintf_disabled(txtbmp,font,0,0,jwin_pal[jcDISABLED_TEXT_BG],jwin_pal[jcDISABLED_TEXT_FG],"M");
 				static int map_shortcut_tooltip_id = ttip_register_id();
 				ttip_install(map_shortcut_tooltip_id, "Prev map: ,\nNext map: .", txt_x, txt_y, 30, 20, txt_x, txt_y - 60);
 				
 				textprintf_ex(txtbmp,font,spc_m,0,jwin_pal[jcBOXFG],jwin_pal[jcBOX],"%-3d",Map.getCurrMap()+1);
 				
-				textprintf_disabled(txtbmp,font,spc_m+space,0,jwin_pal[jcLIGHT],jwin_pal[jcMEDDARK],"S");
+				textprintf_disabled(txtbmp,font,spc_m+space,0,jwin_pal[jcDISABLED_TEXT_BG],jwin_pal[jcDISABLED_TEXT_FG],"S");
 				textprintf_ex(txtbmp,font,spc_m+space+spc_s,0,jwin_pal[jcBOXFG],jwin_pal[jcBOX],"0x%02X (%d)",s, s);
 				masked_stretch_blit(txtbmp, menu1, 0, 0, 256, 64, txt_x, txt_y, 256*txtscale, 64*txtscale);
 				destroy_bitmap(txtbmp);

@@ -135,7 +135,8 @@ const char* t_cfg_name[jcMAX] =
 	"jcbox","jclight","jcmedlt","jcmeddark","jcdark","jcboxfg","jctitlel",
 	"jctitler", "jctitlefg", "jctextbg", "jctextfg", "jcselbg","jcselfg",
 	"jccursormisc", "jccursoroutline", "jccursorlight", "jccursordark",
-	"jc_alt_textfg", "jc_alt_textbg", "jc_disabled_fg", "jc_disabled_bg"
+	"jc_alt_textfg", "jc_alt_textbg", "jc_disabled_fg", "jc_disabled_bg",
+	"jc_disabled_text_fg", "jc_disabled_text_bg"
 };
 const PaletteDefault t_cfg_def[jcMAX] =
 {
@@ -143,7 +144,8 @@ const PaletteDefault t_cfg_def[jcMAX] =
 	_PD::val(4),_PD::val(5),_PD::val(4),_PD::val(3),_PD::val(2),_PD::val(1),_PD::val(3),
 	_PD::val(5),_PD::val(7),_PD::val(5),_PD::val(1),_PD::val(8),_PD::val(6),
 	_PD::val(1),_PD::val(2),_PD::val(3),_PD::val(5),
-	_PD::indx(jcMEDDARK),_PD::indx(jcTEXTFG),_PD::indx(jcBOX),_PD::indx(jcMEDDARK)
+	_PD::indx(jcMEDDARK),_PD::indx(jcTEXTFG),_PD::indx(jcBOX),_PD::indx(jcMEDDARK),
+	_PD::val(6), _PD::val(3)
 };
 void load_themefile(char const* fpath, PALETTE pal, ALLEGRO_COLOR* colors)
 {

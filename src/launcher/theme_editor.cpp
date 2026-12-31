@@ -162,7 +162,9 @@ std::shared_ptr<GUI::Widget> ThemeEditor::view()
 					JC_ROW(jcALT_TEXTFG, "Used as an alternate text color, ex. for read-only textfields"),
 					JC_ROW(jcALT_TEXTBG, "Used as an alternate text bg color, ex. for read-only textfields"),
 					JC_ROW(jcDISABLED_FG, "Used as a foreground color for disabled objects."),
-					JC_ROW(jcDISABLED_BG, "Used as a background color for disabled objects.")
+					JC_ROW(jcDISABLED_BG, "Used as a background color for disabled objects."),
+					JC_ROW(jcDISABLED_TEXT_FG, "Used as a foreground color for dropdowns and other disabled text."),
+					JC_ROW(jcDISABLED_TEXT_BG, "Used as a background color for dropdowns and other disabled text.")
 				)
 			),
 			Row(padding = 0_px,

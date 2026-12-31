@@ -893,8 +893,8 @@ int32_t jwin_text_proc(int32_t msg, DIALOG *d, int32_t)
 			
 			if(d->flags & D_DISABLED)
 			{
-				gui_textout_ln(screen, (uint8_t*)d->dp, d->x+1, d->y+1, scheme[jcLIGHT], scheme[jcBOX], 0);
-				d->w=gui_textout_ln(screen, (uint8_t*)d->dp, d->x, d->y, scheme[jcDISABLED_FG], -1, 0);
+				gui_textout_ln(screen, (uint8_t*)d->dp, d->x+1, d->y+1, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 0);
+				d->w=gui_textout_ln(screen, (uint8_t*)d->dp, d->x, d->y, scheme[jcDISABLED_TEXT_FG], -1, 0);
 			}
 			else
 			{
@@ -930,8 +930,8 @@ int32_t jwin_ctext_proc(int32_t msg, DIALOG *d, int32_t)
         
         if(d->flags & D_DISABLED)
         {
-            gui_textout_ln(screen, (uint8_t*)d->dp, d->x+1, d->y+1, scheme[jcLIGHT], scheme[jcBOX], 1);
-            gui_textout_ln(screen, (uint8_t*)d->dp, d->x, d->y, scheme[jcDISABLED_FG], -1, 1);
+            gui_textout_ln(screen, (uint8_t*)d->dp, d->x+1, d->y+1, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 1);
+            gui_textout_ln(screen, (uint8_t*)d->dp, d->x, d->y, scheme[jcDISABLED_TEXT_FG], -1, 1);
         }
         else
         {
@@ -966,8 +966,8 @@ int32_t jwin_rtext_proc(int32_t msg, DIALOG *d, int32_t)
         
         if(d->flags & D_DISABLED)
         {
-            gui_textout_ln(screen, (uint8_t*)d->dp, d->x+1, d->y+1, scheme[jcLIGHT], scheme[jcBOX], 2);
-            gui_textout_ln(screen, (uint8_t*)d->dp, d->x, d->y, scheme[jcDISABLED_FG], -1, 2);
+            gui_textout_ln(screen, (uint8_t*)d->dp, d->x+1, d->y+1, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 2);
+            gui_textout_ln(screen, (uint8_t*)d->dp, d->x, d->y, scheme[jcDISABLED_TEXT_FG], -1, 2);
         }
         else
         {
@@ -1098,8 +1098,8 @@ void jwin_draw_text_button(BITMAP *dest, int32_t x, int32_t y, int32_t w, int32_
 			gui_textout_ex(dest, str, x+w/2+g, y+(h-text_height(font))/2+g, scheme[jcBOXFG], -1, TRUE);
 		else
 		{
-			gui_textout_ex(dest, str, x+w/2+1,y+(h-text_height(font))/2+1, scheme[jcLIGHT], -1, TRUE);
-			gui_textout_ex(dest, str, x+w/2,  y+(h-text_height(font))/2, scheme[jcDISABLED_FG], -1, TRUE);
+			gui_textout_ex(dest, str, x+w/2+1,y+(h-text_height(font))/2+1, scheme[jcDISABLED_TEXT_BG], -1, TRUE);
+			gui_textout_ex(dest, str, x+w/2,  y+(h-text_height(font))/2, scheme[jcDISABLED_TEXT_FG], -1, TRUE);
 		}
 	}
     
@@ -7172,8 +7172,8 @@ int32_t jwin_check_proc(int32_t msg, DIALOG *d, int32_t c)
             {
                 if(d->flags & D_DISABLED)
                 {
-                    gui_textout_ln(screen, (uint8_t *)d->dp, tx+1, d->y+1+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcLIGHT], scheme[jcBOX], 0);
-                    tl=gui_textout_ln(screen, (uint8_t *)d->dp, tx, d->y+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_FG], -1, 0);
+                    gui_textout_ln(screen, (uint8_t *)d->dp, tx+1, d->y+1+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 0);
+                    tl=gui_textout_ln(screen, (uint8_t *)d->dp, tx, d->y+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_TEXT_FG], -1, 0);
                     bx=tl+text_height(font)/2;
                 }
                 else
@@ -7199,8 +7199,8 @@ int32_t jwin_check_proc(int32_t msg, DIALOG *d, int32_t c)
             {
                 if(d->flags & D_DISABLED)
                 {
-                    gui_textout_ln(screen, (uint8_t *)d->dp, tx+1, d->y+1+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcLIGHT], scheme[jcBOX], 0);
-                    tl=gui_textout_ln(screen, (uint8_t *)d->dp, tx, d->y+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_FG], -1, 0);
+                    gui_textout_ln(screen, (uint8_t *)d->dp, tx+1, d->y+1+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 0);
+                    tl=gui_textout_ln(screen, (uint8_t *)d->dp, tx, d->y+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_TEXT_FG], -1, 0);
                 }
                 else
                 {
@@ -7260,8 +7260,8 @@ int32_t new_check_proc(int32_t msg, DIALOG *d, int32_t)
 				{
 					if(d->flags & D_DISABLED)
 					{
-						gui_textout_ln(tmp, str, tx+1, txt_y+1, scheme[jcLIGHT], scheme[jcBOX], 0);
-						tl=gui_textout_ln(tmp, str, tx, txt_y, scheme[jcDISABLED_FG], -1, 0);
+						gui_textout_ln(tmp, str, tx+1, txt_y+1, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 0);
+						tl=gui_textout_ln(tmp, str, tx, txt_y, scheme[jcDISABLED_TEXT_FG], -1, 0);
 						bx=tl+box_spacing;
 					}
 					else
@@ -7287,8 +7287,8 @@ int32_t new_check_proc(int32_t msg, DIALOG *d, int32_t)
 				{
 					if(d->flags & D_DISABLED)
 					{
-						gui_textout_ln(tmp, str, tx2+1, txt_y+1, scheme[jcLIGHT], scheme[jcBOX], 0);
-						tl=gui_textout_ln(tmp, str, tx2, txt_y, scheme[jcDISABLED_FG], -1, 0);
+						gui_textout_ln(tmp, str, tx2+1, txt_y+1, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 0);
+						tl=gui_textout_ln(tmp, str, tx2, txt_y, scheme[jcDISABLED_TEXT_FG], -1, 0);
 					}
 					else
 					{
@@ -7355,8 +7355,8 @@ int32_t jwin_radio_proc(int32_t msg, DIALOG *d, int32_t c)
         {
             if(d->flags & D_DISABLED)
             {
-                gui_textout_ln(screen, (uint8_t *)d->dp, tx+1, d->y+1+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcLIGHT], scheme[jcBOX], 0);
-                tl=gui_textout_ln(screen, (uint8_t *)d->dp, tx, d->y+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_FG], -1, 0);
+                gui_textout_ln(screen, (uint8_t *)d->dp, tx+1, d->y+1+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_TEXT_BG], scheme[jcBOX], 0);
+                tl=gui_textout_ln(screen, (uint8_t *)d->dp, tx, d->y+(d->h-(text_height(font)-gui_font_baseline))/2, scheme[jcDISABLED_TEXT_FG], -1, 0);
             }
             else
             {
