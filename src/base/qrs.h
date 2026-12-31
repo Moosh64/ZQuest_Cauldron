@@ -255,6 +255,34 @@ enum extraRules
 	er_MAX
 };
 
+// Constants for deprecated rules, including those that have been overwritten
+enum depRules
+{
+	dr_999RUPEEWALLET = 10,
+	dr_24HEART = 12,
+	dr_VIEWMAP = 14,
+	dr_CONTINUEFULL = 20,
+	dr_SPRSILVERARROW = 27,
+	dr_SPRGOLDARROW = 28,
+	dr_SPRMAGICBRANG = 29,
+	dr_SPRFIREBRANG = 30,
+	dr_KEEPOLD = 32,
+	dr_NOCLOCK = 35,
+	dr_TEMPCLOCK = 36,
+	dr_BREAKSHIELD = 37,
+	dr_LINKEDCOMBOS = 42,
+	dr_DONGOFIX = 46,
+	dr_MAGICWAND = 49,
+	dr_MAGICCANDLE = 50,
+	dr_MAGICBOOTS = 51,
+	dr_ROPENOFLASH = 56,
+	dr_BUBBLENOFLASH = 57,
+	dr_GHINIBLINK = 58,
+	dr_WEAPONANIMFIX = 59,
+	dr_TRANSGHINI2 = 60,
+	dr_NOMELEEGRAB = 62
+};
+
 enum //Rulesets
 {
 	rulesetNONE, rulesetNES, rulesetFixedNES, rulesetBSZ, rulesetZ3, rulesetModern, rulesetLast

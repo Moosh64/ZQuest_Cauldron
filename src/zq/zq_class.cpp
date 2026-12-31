@@ -7109,6 +7109,11 @@ int32_t writeheader(PACKFILE *f, zquestheader *Header)
     new_return(0);
 }
 
+extern byte legacy_rules[QUESTRULES_NEW_SIZE];
+
+void get_legacy_qrs_list(std::vector<int32_t>& result);
+void save_legacy_rules();
+
 int32_t writeheader192(PACKFILE* f, zquestheader* Header)
 {
 	char buf[280];
@@ -7117,129 +7122,15 @@ int32_t writeheader192(PACKFILE* f, zquestheader* Header)
 	byte tempqrs[QUESTRULES_SIZE];
 	memcpy(tempqrs, quest_rules, QUESTRULES_SIZE);
 	memset(quest_rules, 0, QUESTRULES_NEW_SIZE);
-	// Unset legacy rules
-	set_qr(10, 0, tempqrs); // Start with 999 rupees
-	set_qr(12, 0, tempqrs); // 24 Heart Containers
-	set_qr(14, 0, tempqrs); // View overworld map
-	set_qr(20, 0, tempqrs); // Continue w/ Full Life
-	set_qr(32, 0, tempqrs); // Can keep old items
-	set_qr(35, 0, tempqrs); // No random clocks
-	set_qr(37, 0, tempqrs); // Breakable shields
-	set_qr(46, 0, tempqrs); // Dodongo color fix
-	set_qr(49, 0, tempqrs); // Wand uses magic
-	set_qr(50, 0, tempqrs); // Candle uses magic
-	set_qr(51, 0, tempqrs); // Boots uses magic
-	set_qr(56, 0, tempqrs); // Rope 2's don't flash
-	set_qr(57, 0, tempqrs); // Bubbles don't flash
-	set_qr(58, 0, tempqrs); // Ghini 2's blink
-	set_qr(60, 0, tempqrs); // Translucent Ghini 2's
-	set_qr(62, 0, tempqrs); // No melee weapon grabbing
+	// Get temp rules from the legacy QR configs
+	save_legacy_rules();
 	{
-		if (zinit.counter[crMONEY] > 255)
+		std::vector<int32_t> legacy_qrs_list;
+		get_legacy_qrs_list(legacy_qrs_list);
+		for (int32_t i = 0; i < legacy_qrs_list.size(); ++i)
 		{
-			set_qr(10, 1, tempqrs); // Start with 999 rupees
+			set_qr(legacy_qrs_list[i], legacy_rules[legacy_qrs_list[i]], tempqrs);
 		}
-
-		int32_t sz = subscreens_passive.size();
-		for (int32_t i = 0; i < sz; ++i)
-		{
-			int32_t sz2 = subscreens_passive[i].pages[0].size();
-			for (int32_t j = 0; j < sz2; ++j)
-			{
-				SubscrWidget* widg = subscreens_passive[i].pages[0].get_widget(j);
-				if (widg->getType() == widgLMETER)
-				{
-					SW_LifeMeter* lifemet = dynamic_cast<SW_LifeMeter*>(widg);
-					if (lifemet->rows == 3)
-					{
-						set_qr(12, 1, tempqrs); // 24 Heart Containers
-						i = sz;
-						j = sz2;
-					}
-				}
-			}
-		}
-
-		word dmap_count = count_dmaps();
-		for (int32_t i = 0; i < 256; ++i)
-		{
-			if (DMaps[i].flags & dmfVIEWMAP)
-			{
-				set_qr(14, 1, tempqrs); // View overworld map
-				break;
-			}
-		}
-
-		if (zinit.cont_heart>=100&&zinit.flags.get(INIT_FL_CONTPERCENT))
-		{
-			set_qr(20, 1, tempqrs); // Continue w/ Full Life
-		}
-
-		set_qr(35, 1, tempqrs); // No random clocks
-		word num_item_drop_sets = count_item_drop_sets();
-		bool found_clock = false;
-		for (int32_t i = 0; i < MAXITEMS; ++i)
-		{
-			switch (itemsbuf[i].family)
-			{
-			case itype_clock:
-				for (int32_t j = 0; j < num_item_drop_sets && !found_clock; ++j)
-				{
-					for (int32_t k = 0; k < 10; ++k)
-					{
-						if (item_drop_sets[j].item[k] == i && item_drop_sets[j].chance[k] > 0)
-						{
-							found_clock = true;
-							break;
-						}
-					}
-				}
-				if (itemsbuf[i].misc1 > 0)
-					set_qr(36, 1, tempqrs); // Temporary Clocks
-				break;
-			case itype_wand:
-				if (itemsbuf[i].cost_amount[0] > 0)
-					set_qr(49, 1, tempqrs); // Wand uses magic
-				break;
-			case itype_candle:
-				if (itemsbuf[i].cost_amount[0] > 0)
-					set_qr(50, 1, tempqrs); // Candle uses magic
-				break;
-			case itype_boots:
-				if (itemsbuf[i].cost_amount[0] > 0)
-					set_qr(51, 1, tempqrs); // Boots uses magic
-				break;
-			case itype_sword:
-				if (itemsbuf[i].flags & ITEM_FLAG7)
-					set_qr(62, 1, tempqrs); // No melee weapon grabbing
-				break;
-			}
-			if (itemsbuf[i].family!=itype_potion && itemsbuf[i].family != itype_shield)
-			{
-				if (itemsbuf[i].flags & ITEM_KEEPOLD)
-					set_qr(32, 1, tempqrs); // Can keep old items
-			}
-		}
-		if (!found_clock)
-		{
-			set_qr(35, 0, tempqrs); // No random clocks
-		}
-
-		for (int32_t i = 0; i < MAXGUYS; ++i)
-		{
-			if (guysbuf[i].flags & guy_bkshield) // burger king shield
-				set_qr(37, 1, tempqrs); // Breakable shields
-		}
-		if (guysbuf[eDODONGO].cset == 14)
-			set_qr(46, 1, tempqrs); // Dodongo color fix
-		if (!(guysbuf[eROPE2].flags2 & guy_flashing))
-			set_qr(56, 1, tempqrs); // Rope 2's don't flash
-		if (!(guysbuf[eBUBBLEST].flags2 & guy_flashing))
-			set_qr(57, 1, tempqrs); // Bubbles don't flash
-		if (guysbuf[eGHINI2].flags2 & guy_blinking)
-			set_qr(58, 1, tempqrs); // Ghini 2's blink
-		if (guysbuf[eGHINI2].flags2 & guy_transparent)
-			set_qr(60, 1, tempqrs); // Translucent Ghini 2's
 	}
 
 	// ID string
@@ -15117,6 +15008,8 @@ byte getzinitlegacyitemlevel(byte ic)
 	return 0;
 }
 
+extern byte LegacySubscreen;
+
 int32_t writeinitdata192(PACKFILE* f, zquestheader*)
 {
 	// Raft
@@ -15426,7 +15319,7 @@ int32_t writeinitdata192(PACKFILE* f, zquestheader*)
 		new_return(53);
 	}
 	// Subscreen Mode
-	if (!p_putc(1, f))
+	if (!p_putc(LegacySubscreen, f))
 	{
 		new_return(54);
 	}

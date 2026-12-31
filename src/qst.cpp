@@ -145,7 +145,7 @@ enum { ssiBOMB, ssiSWORD, ssiSHIELD, ssiCANDLE, ssiLETTER, ssiPOTION, ssiLETTERP
      };
 
 static byte deprecated_rules[QUESTRULES_NEW_SIZE];
-
+extern byte legacy_rules[QUESTRULES_NEW_SIZE];
 
 char *byte_conversion(int32_t number, int32_t format)
 {
@@ -1885,6 +1885,10 @@ void print_quest_metadata(zquestheader const& tempheader, char const* path, byte
 	zprint2("\n");
 }
 
+bool has_legacy_rules();
+void save_legacy_rules();
+bool load_legacy_rules();
+
 int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 {
 	int32_t dummy;
@@ -1899,7 +1903,6 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 	cvs_MD5Context ctx;
 	memset(temp_midi_flags, 0, MIDIFLAGS_SIZE);
 	memset(FFCore.quest_format, 0, sizeof(FFCore.quest_format));
-
 	
 	if(!pfread(tempheader.id_str,sizeof(tempheader.id_str),f))      // first read old header
 	{
@@ -2149,6 +2152,9 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 		{
 			tempheader.use_keyfile=0;
 		}
+
+		if (!has_legacy_rules())
+			save_legacy_rules();
 	}
 	else
 	{
@@ -2653,6 +2659,8 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 	memcpy(midi_flags, temp_midi_flags, MIDIFLAGS_SIZE);
 
 	unpack_qrs();
+	if (has_legacy_rules())
+		load_legacy_rules();
 
 	return 0;
 }
@@ -2723,6 +2731,7 @@ int32_t readrules(PACKFILE *f, zquestheader *Header)
 	//al_trace("Rules version %d\n", s_version);
 	//{ bunch of compat stuff
 	memcpy(deprecated_rules, quest_rules, QUESTRULES_NEW_SIZE);
+	memcpy(legacy_rules, quest_rules, QUESTRULES_NEW_SIZE);
 
 	unpack_qrs();
 	
@@ -11765,6 +11774,8 @@ void reset_subscreens()
 	subscreens_overlay.clear();
 }
 
+extern byte LegacySubscreen;
+
 int32_t setupsubscreens()
 {
     reset_subscreens();
@@ -11817,6 +11828,7 @@ int32_t setupsubscreens()
 			break;
 		}
     }
+	LegacySubscreen = subscr_mode;
     subscr_mode = ssdtMAX;
     return 0;
 }
@@ -19850,6 +19862,7 @@ int32_t readinitdata_old(PACKFILE *f, zquestheader *Header, word s_version, word
 		
 		if(!p_getc(&subscr_mode,f))
 			return qe_invalid;
+		LegacySubscreen = subscr_mode;
 		
 		//old only
 		if((Header->zelda_version == 0x192)&&(Header->build<174))
