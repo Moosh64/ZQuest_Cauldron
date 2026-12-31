@@ -514,7 +514,7 @@ std::shared_ptr<GUI::Widget> LauncherDialog::view()
 					{
 						if(oldind < 2) return; //Already not a theme tab
 						//Load the ZCL theme
-						char const* themepath = zc_get_config("Theme","theme_filename","themes/mooshmood.ztheme");
+						char const* themepath = zc_get_config("Theme","theme_filename","themes/192Throwback.ztheme");
 						load_theme(themepath);
 					}
 					else
@@ -522,7 +522,7 @@ std::shared_ptr<GUI::Widget> LauncherDialog::view()
 						App a = App::launcher;
 						if(newind == 3) a = App::zquest;
 						else if(newind == 2) a = App::zelda;
-						char const* themepath = zc_get_config("Theme","theme_filename","themes/mooshmood.ztheme", a);
+						char const* themepath = zc_get_config("Theme","theme_filename","themes/192Throwback.ztheme", a);
 						load_theme(themepath);
 						strcpy(zthemepath, themepath);
 						char path[4096] = {0};
