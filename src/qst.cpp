@@ -145,7 +145,9 @@ enum { ssiBOMB, ssiSWORD, ssiSHIELD, ssiCANDLE, ssiLETTER, ssiPOTION, ssiLETTERP
      };
 
 static byte deprecated_rules[QUESTRULES_NEW_SIZE];
-extern byte legacy_rules[QUESTRULES_NEW_SIZE];
+
+byte LegacySubscreen = 0;
+byte legacy_rules[QUESTRULES_NEW_SIZE];
 
 char *byte_conversion(int32_t number, int32_t format)
 {
@@ -2153,8 +2155,10 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 			tempheader.use_keyfile=0;
 		}
 
+#ifdef IS_EDITOR
 		if (!has_legacy_rules())
 			save_legacy_rules();
+#endif
 	}
 	else
 	{
@@ -2659,8 +2663,10 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 	memcpy(midi_flags, temp_midi_flags, MIDIFLAGS_SIZE);
 
 	unpack_qrs();
+#ifdef IS_EDITOR
 	if (has_legacy_rules())
 		load_legacy_rules();
+#endif
 
 	return 0;
 }
@@ -11773,8 +11779,6 @@ void reset_subscreens()
 	subscreens_passive.clear();
 	subscreens_overlay.clear();
 }
-
-extern byte LegacySubscreen;
 
 int32_t setupsubscreens()
 {

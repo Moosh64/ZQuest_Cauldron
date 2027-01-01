@@ -565,8 +565,8 @@ int MouseScroll = 0, SavePaths = 0, CycleOn = 0, ShowGrid = 0, GridColor = 15,
 	ShowFFCs = 0, ShowInfo = 0, skipLayerWarning = 0, WarnOnInitChanged = 0,
 	DisableLPalShortcuts = 1, DisableCompileConsole = 0, numericalFlags = 0,
 	ActiveLayerHighlight = 0;
-byte LegacySubscreen = 0;
-byte legacy_rules[QUESTRULES_NEW_SIZE];
+extern byte LegacySubscreen;
+extern byte legacy_rules[QUESTRULES_NEW_SIZE];
 uint8_t InvalidBG = 0;
 bool NoHighlightLayer0 = false;
 int32_t FlashWarpSquare = -1, FlashWarpClk = 0; // flash the destination warp return when ShowSquares is active
