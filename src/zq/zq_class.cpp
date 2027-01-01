@@ -12142,6 +12142,7 @@ int32_t writetiles192(PACKFILE* f, word version, word build, int32_t start_tile,
 	{
 		new_return(0);
 	}
+	bool is_bs = get_qr(qr_BSZELDA);
 	for (int32_t i = 0; i < tiles_used; ++i)
 	{
 		// Rearrange player tiles from new defaults to 1.92 ones
@@ -12150,12 +12151,15 @@ int32_t writetiles192(PACKFILE* f, word version, word build, int32_t start_tile,
 		// functional purpose in 2.55 and without it LTMs break.
 		// So it's a hack, but a necessary hack we need to undo.
 		int32_t i_real = i;
-		switch (i)
+		if (is_bs)
 		{
-		case 23: i_real = 26; break;
-		case 24: i_real = 23; break;
-		case 25: i_real = 24; break;
-		case 26: i_real = 25; break;
+			switch (i)
+			{
+			case 23: i_real = 26; break;
+			case 24: i_real = 23; break;
+			case 25: i_real = 24; break;
+			case 26: i_real = 25; break;
+			}
 		}
 
 		// Write a 4 bit tile. 8 bit tiles will be color reduced in the process
