@@ -59,6 +59,20 @@ bool has_legacy_rules()
 	return false;
 }
 
+// Copy legacy rules from a buffer
+void copy_legacy_rules_from(byte* buf)
+{
+	std::vector<int32_t> legacy_qrs_list;
+	get_legacy_qrs_list(legacy_qrs_list);
+
+	clear_legacy_rules();
+	for (int32_t i = 0; i < legacy_qrs_list.size(); ++i)
+	{
+		set_bit(legacy_rules, legacy_qrs_list[i], get_bit(buf, legacy_qrs_list[i]));
+	}
+}
+
+// Save legacy rules to the config file
 void save_legacy_rules()
 {
 	std::vector<int32_t> legacy_qrs_list;
@@ -90,6 +104,7 @@ void save_legacy_rules()
 	zc_set_config(qst_cfg_header.c_str(), "legacy_rules", serialized.c_str());
 }
 
+// Load legacy rules from the config file
 bool load_legacy_rules()
 {
 	std::vector<int32_t> legacy_qrs_list;
@@ -105,6 +120,7 @@ bool load_legacy_rules()
 
 	byte temp_sub = 0;
 	byte legacy_buf[LEGACYRULES_CONDENSED_SIZE];
+	memset(legacy_buf, 0, LEGACYRULES_CONDENSED_SIZE);
 
 	int32_t version;
 	for (string token : tokens)
@@ -153,14 +169,20 @@ bool load_legacy_rules()
 		#undef ARRAY_PROP
 	}
 
+	clear_legacy_rules();
 	LegacySubscreen = temp_sub;
-	memset(legacy_buf, 0, LEGACYRULES_CONDENSED_SIZE);
 	for (int32_t i = 0; i < legacy_qrs_list.size(); ++i)
 	{
 		set_bit(legacy_rules, legacy_qrs_list[i], get_bit(legacy_buf, i));
 	}
 
 	return true;
+}
+
+// Clear the legacy rules array
+void clear_legacy_rules()
+{
+	memset(legacy_rules, 0, QUESTRULES_NEW_SIZE);
 }
 
 void call_legacyopt_dialog()
@@ -183,6 +205,9 @@ std::shared_ptr<GUI::Widget> LegacyOptDialog::view()
 	using namespace GUI::Builder;
 	using namespace GUI::Props;
 
+	load_legacy_rules();
+	memcpy(legacy_rules_temp, legacy_rules, QUESTRULES_NEW_SIZE);
+
 	return Window(
 		title = "Legacy Options",
 		info = "These settings are for features that were replaced or removed from the editor since older versions of ZC. They'll only be referenced when saving as 1.92, and are saved to the config file rather than the quest itself. If you're working collaboratively you'll need to share these to keep them synced between multiple instances.",
@@ -204,186 +229,186 @@ std::shared_ptr<GUI::Widget> LegacyOptDialog::view()
 				Rows<2>(
 					INFOBTN_EX("Starts Link with a max rupee capacity of 999. Does NOT give the wallet item or set the starting rupee amount.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "999 Rupees From Start", fitParent = true,
-						checked = get_bit(legacy_rules, dr_999RUPEEWALLET),
+						checked = get_bit(legacy_rules_temp, dr_999RUPEEWALLET),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_999RUPEEWALLET, state);
+							set_bit(legacy_rules_temp, dr_999RUPEEWALLET, state);
 						}
 					),
 					INFOBTN_EX("Caps Link's heart containers at 24 instead of 16.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "24 Heart Containers", fitParent = true,
-						checked = get_bit(legacy_rules, dr_24HEART),
+						checked = get_bit(legacy_rules_temp, dr_24HEART),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_24HEART, state);
+							set_bit(legacy_rules_temp, dr_24HEART, state);
 						}
 					),
 					INFOBTN_EX("Enables Spacebar Map.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "View Overworld Map", fitParent = true,
-						checked = get_bit(legacy_rules, dr_VIEWMAP),
+						checked = get_bit(legacy_rules_temp, dr_VIEWMAP),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_VIEWMAP, state);
+							set_bit(legacy_rules_temp, dr_VIEWMAP, state);
 						}
 					),
 					INFOBTN_EX("First load and contine fully fill the health bar. This will completely ignore the settings in init data.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Continue w/ Full Life", fitParent = true,
-						checked = get_bit(legacy_rules, dr_CONTINUEFULL),
+						checked = get_bit(legacy_rules_temp, dr_CONTINUEFULL),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_CONTINUEFULL, state);
+							set_bit(legacy_rules_temp, dr_CONTINUEFULL, state);
 						}
 					),
 					INFOBTN_EX("Use the silver arrow sparkle sprite.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Silver Arrow Sparkles", fitParent = true,
-						checked = get_bit(legacy_rules, dr_SPRSILVERARROW),
+						checked = get_bit(legacy_rules_temp, dr_SPRSILVERARROW),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_SPRSILVERARROW, state);
+							set_bit(legacy_rules_temp, dr_SPRSILVERARROW, state);
 						}
 					),
 					INFOBTN_EX("Use the gold arrow sparkle sprite.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Gold Arrow Sparkles", fitParent = true,
-						checked = get_bit(legacy_rules, dr_SPRGOLDARROW),
+						checked = get_bit(legacy_rules_temp, dr_SPRGOLDARROW),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_SPRGOLDARROW, state);
+							set_bit(legacy_rules_temp, dr_SPRGOLDARROW, state);
 						}
 					),
 					INFOBTN_EX("Use the magic boomerang sparkle sprite.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Magic Boomerang Sparkles", fitParent = true,
-						checked = get_bit(legacy_rules, dr_SPRMAGICBRANG),
+						checked = get_bit(legacy_rules_temp, dr_SPRMAGICBRANG),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_SPRMAGICBRANG, state);
+							set_bit(legacy_rules_temp, dr_SPRMAGICBRANG, state);
 						}
 					),
 					INFOBTN_EX("Use the fire boomerang sparkle sprite.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Fire Boomerang Sparkles", fitParent = true,
-						checked = get_bit(legacy_rules, dr_SPRFIREBRANG),
+						checked = get_bit(legacy_rules_temp, dr_SPRFIREBRANG),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_SPRFIREBRANG, state);
+							set_bit(legacy_rules_temp, dr_SPRFIREBRANG, state);
 						}
 					),
 					INFOBTN_EX("Keep lower level items if you lose one... Does this even do anything?", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Can Keep Old Items", fitParent = true,
-						checked = get_bit(legacy_rules, dr_KEEPOLD),
+						checked = get_bit(legacy_rules_temp, dr_KEEPOLD),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_KEEPOLD, state);
+							set_bit(legacy_rules_temp, dr_KEEPOLD, state);
 						}
 					),
 					INFOBTN_EX("Removes clocks from the item pool.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "No Random Clocks", fitParent = true,
-						checked = get_bit(legacy_rules, dr_NOCLOCK),
+						checked = get_bit(legacy_rules_temp, dr_NOCLOCK),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_NOCLOCK, state);
+							set_bit(legacy_rules_temp, dr_NOCLOCK, state);
 						}
 					),
 					INFOBTN_EX("Clocks time out.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Temporary Clocks", fitParent = true,
-						checked = get_bit(legacy_rules, dr_TEMPCLOCK),
+						checked = get_bit(legacy_rules_temp, dr_TEMPCLOCK),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_TEMPCLOCK, state);
+							set_bit(legacy_rules_temp, dr_TEMPCLOCK, state);
 						}
 					),
 					INFOBTN_EX("The hammer can break darknut shields.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Breakable Shields", fitParent = true,
-						checked = get_bit(legacy_rules, dr_BREAKSHIELD),
+						checked = get_bit(legacy_rules_temp, dr_BREAKSHIELD),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_BREAKSHIELD, state);
+							set_bit(legacy_rules_temp, dr_BREAKSHIELD, state);
 						}
 					),
 					INFOBTN_EX("Dodongos use the sprite CSet used by digdoggers insetad of CSet 8.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Dodongo Color Fix", fitParent = true,
-						checked = get_bit(legacy_rules, dr_DONGOFIX),
+						checked = get_bit(legacy_rules_temp, dr_DONGOFIX),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_DONGOFIX, state);
+							set_bit(legacy_rules_temp, dr_DONGOFIX, state);
 						}
 					),
 					INFOBTN_EX("Stair warp hitboxes will be linked to those below them. Else you can slip through on half tiles.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Linked Combos", fitParent = true,
-						checked = get_bit(legacy_rules, dr_LINKEDCOMBOS),
+						checked = get_bit(legacy_rules_temp, dr_LINKEDCOMBOS),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_LINKEDCOMBOS, state);
+							set_bit(legacy_rules_temp, dr_LINKEDCOMBOS, state);
 						}
 					),
 					INFOBTN_EX("Wand uses magic.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Wand Uses Magic", fitParent = true,
-						checked = get_bit(legacy_rules, dr_MAGICWAND),
+						checked = get_bit(legacy_rules_temp, dr_MAGICWAND),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_MAGICWAND, state);
+							set_bit(legacy_rules_temp, dr_MAGICWAND, state);
 						}
 					),
 					INFOBTN_EX("Candle uses magic.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Candle Uses Magic", fitParent = true,
-						checked = get_bit(legacy_rules, dr_MAGICCANDLE),
+						checked = get_bit(legacy_rules_temp, dr_MAGICCANDLE),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_MAGICCANDLE, state);
+							set_bit(legacy_rules_temp, dr_MAGICCANDLE, state);
 						}
 					),
 					INFOBTN_EX("Check this if you're a horrible person.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Boots Use Magic", fitParent = true,
-						checked = get_bit(legacy_rules, dr_MAGICBOOTS),
+						checked = get_bit(legacy_rules_temp, dr_MAGICBOOTS),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_MAGICBOOTS, state);
+							set_bit(legacy_rules_temp, dr_MAGICBOOTS, state);
 						}
 					),
 					INFOBTN_EX("Makes the Rope 2 not flash.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Rope 2 Doesn't Flash", fitParent = true,
-						checked = get_bit(legacy_rules, dr_ROPENOFLASH),
+						checked = get_bit(legacy_rules_temp, dr_ROPENOFLASH),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_ROPENOFLASH, state);
+							set_bit(legacy_rules_temp, dr_ROPENOFLASH, state);
 						}
 					),
 					INFOBTN_EX("Makes bubbles not flash.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Bubbles Don't Flash", fitParent = true,
-						checked = get_bit(legacy_rules, dr_BUBBLENOFLASH),
+						checked = get_bit(legacy_rules_temp, dr_BUBBLENOFLASH),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_BUBBLENOFLASH, state);
+							set_bit(legacy_rules_temp, dr_BUBBLENOFLASH, state);
 						}
 					),
 					INFOBTN_EX("Makes Ghini 2 blink.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Ghini 2 Blinks", fitParent = true,
-						checked = get_bit(legacy_rules, dr_GHINIBLINK),
+						checked = get_bit(legacy_rules_temp, dr_GHINIBLINK),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_GHINIBLINK, state);
+							set_bit(legacy_rules_temp, dr_GHINIBLINK, state);
 						}
 					),
 					INFOBTN_EX("I see no indication that this ever did anything.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Weapon Animation Fix", fitParent = true,
-						checked = get_bit(legacy_rules, dr_WEAPONANIMFIX),
+						checked = get_bit(legacy_rules_temp, dr_WEAPONANIMFIX),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_WEAPONANIMFIX, state);
+							set_bit(legacy_rules_temp, dr_WEAPONANIMFIX, state);
 						}
 					),
 					INFOBTN_EX("Makes Ghini 2 translucent.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "Translucent Ghini 2", fitParent = true,
-						checked = get_bit(legacy_rules, dr_TRANSGHINI2),
+						checked = get_bit(legacy_rules_temp, dr_TRANSGHINI2),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_TRANSGHINI2, state);
+							set_bit(legacy_rules_temp, dr_TRANSGHINI2, state);
 						}
 					),
 					INFOBTN_EX("Sword doesn't grab pickup items.", hAlign = 1.0, forceFitH = true),
 					Checkbox(text = "No Melee Weapon Grabbing", fitParent = true,
-						checked = get_bit(legacy_rules, dr_NOMELEEGRAB),
+						checked = get_bit(legacy_rules_temp, dr_NOMELEEGRAB),
 						onToggleFunc = [&](bool state)
 						{
-							set_bit(legacy_rules, dr_NOMELEEGRAB, state);
+							set_bit(legacy_rules_temp, dr_NOMELEEGRAB, state);
 						}
 					)
 				)
@@ -410,6 +435,7 @@ bool LegacyOptDialog::handleMessage(const GUI::DialogMessage<message>& msg)
 	switch(msg.message)
 	{
 		case message::OK:
+			memcpy(legacy_rules, legacy_rules_temp, QUESTRULES_NEW_SIZE);
 			save_legacy_rules();
 			return true;
 

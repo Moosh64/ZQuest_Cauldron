@@ -413,9 +413,13 @@ int32_t onSave()
 }
 
 void update_recent_quest(char const* path);
+bool has_legacy_rules();
+void save_legacy_rules();
 
 int32_t onSaveAs()
 {
+	bool had_legacy_rules = has_legacy_rules();
+
 	static EXT_LIST list[] =
 	{
 		{ (char *)"Quest Files (*.qst)", (char *)"qst"                                     },
@@ -495,6 +499,11 @@ int32_t onSaveAs()
 	
 	refresh(rMENU);
 	set_last_timed_save(nullptr);
+
+	if (had_legacy_rules)
+	{
+		save_legacy_rules();
+	}
 
 	return D_O_K;
 }

@@ -1888,7 +1888,7 @@ void print_quest_metadata(zquestheader const& tempheader, char const* path, byte
 }
 
 bool has_legacy_rules();
-void save_legacy_rules();
+void copy_legacy_rules_from(byte* buf);
 bool load_legacy_rules();
 
 int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
@@ -2156,8 +2156,7 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 		}
 
 #ifdef IS_EDITOR
-		if (!has_legacy_rules())
-			save_legacy_rules();
+		copy_legacy_rules_from(quest_rules);
 #endif
 	}
 	else
@@ -2664,8 +2663,7 @@ int32_t readheader(PACKFILE *f, zquestheader *Header, byte printmetadata)
 
 	unpack_qrs();
 #ifdef IS_EDITOR
-	if (has_legacy_rules())
-		load_legacy_rules();
+	load_legacy_rules();
 #endif
 
 	return 0;

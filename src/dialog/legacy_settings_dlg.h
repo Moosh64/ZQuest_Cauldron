@@ -8,6 +8,7 @@
 #include <string_view>
 
 void call_legacyopt_dialog();
+void clear_legacy_rules();
 
 /* Note: The string_views passed to setCheatCodes will include
  * null terminators.
@@ -23,7 +24,7 @@ public:
 	bool handleMessage(const GUI::DialogMessage<message>& msg);
 
 private:
-	GUI::ListData dmap_list;
+	byte legacy_rules_temp[QUESTRULES_NEW_SIZE];
 };
 
 #endif

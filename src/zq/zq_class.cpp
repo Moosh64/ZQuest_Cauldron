@@ -7113,6 +7113,7 @@ extern byte legacy_rules[QUESTRULES_NEW_SIZE];
 
 void get_legacy_qrs_list(std::vector<int32_t>& result);
 void save_legacy_rules();
+bool load_legacy_rules();
 
 int32_t writeheader192(PACKFILE* f, zquestheader* Header)
 {
@@ -7121,15 +7122,14 @@ int32_t writeheader192(PACKFILE* f, zquestheader* Header)
 
 	byte tempqrs[QUESTRULES_SIZE];
 	memcpy(tempqrs, quest_rules, QUESTRULES_SIZE);
-	memset(quest_rules, 0, QUESTRULES_NEW_SIZE);
 	// Get temp rules from the legacy QR configs
-	save_legacy_rules();
+	if(load_legacy_rules())
 	{
 		std::vector<int32_t> legacy_qrs_list;
 		get_legacy_qrs_list(legacy_qrs_list);
 		for (int32_t i = 0; i < legacy_qrs_list.size(); ++i)
 		{
-			set_qr(legacy_qrs_list[i], legacy_rules[legacy_qrs_list[i]], tempqrs);
+			set_bit(tempqrs, legacy_qrs_list[i], get_bit(legacy_rules, legacy_qrs_list[i]));
 		}
 	}
 
