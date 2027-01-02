@@ -6560,6 +6560,7 @@ void popup_bugfix_dlg(const char* cfg)
 #pragma GCC diagnostic pop
 #endif
 
+std::string qst_cfg_header_from_path(std::string path);
 int32_t load_quest(const char *filename, bool show_progress)
 {
 	char buf[2048];
@@ -6620,7 +6621,12 @@ int32_t load_quest(const char *filename, bool show_progress)
 			refresh_pal();
 			set_rules(quest_rules);
 			saved = autosaved = true;
-			if(!(loading_file_new && zc_get_config("zquest","auto_filenew_bugfixes",1)))
+
+			std::string qst_cfg_header = qst_cfg_header_from_path(filename);
+			std::string is_throwback_template = zc_get_config(qst_cfg_header.c_str(), "is_throwback_template", "");
+			bool skip_bugfixes = (header.zelda_version < ZELDA_VERSION || is_throwback_template == "true");
+
+			if(!skip_bugfixes && !(loading_file_new && zc_get_config("zquest","auto_filenew_bugfixes",1)))
 				popup_bugfix_dlg("dsa_compatrule");
 			
 			if(bmap != NULL)

@@ -535,6 +535,7 @@ bool stripExtension(char* path)
 	return l != 0;
 }
 
+std::string qst_cfg_header_from_path(std::string path);
 int32_t onSave192()
 {
 	if (older_quest())
@@ -582,6 +583,9 @@ int32_t onSave192()
 		saved192 = true;
 		first_save = true;
 		header.dirty_password = false;
+
+		std::string qst_cfg_header = qst_cfg_header_from_path(filepath);
+		zc_set_config(qst_cfg_header.c_str(), "is_throwback_template", "true");
 	}
 	else
 	{
