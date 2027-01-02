@@ -244,6 +244,7 @@ extern uint8_t console_is_open;
 
 // qst.cc helpers
 bool bad_version(int32_t ver);
+bool older_quest();
 zfix HeroModifiedX();
 zfix HeroModifiedY();
 

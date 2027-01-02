@@ -362,7 +362,7 @@ int32_t onNew()
 	return call_tileset_wizard() ? D_O_K : D_CLOSE;
 }
 
-int32_t onSave()
+int32_t onSave(bool manual)
 {
     restore_mouse();
     
@@ -373,6 +373,12 @@ int32_t onSave()
 
         return D_O_K;
     }
+
+	if (manual && header.zelda_version < ZELDA_VERSION)
+	{
+		if (!alert_confirm("WARNING", "You're saving over a quest made in an older major version. This is a (usually) irreversible action. It's advised to \"Save as...\" under a new name instead, keeping the original as a backup. Do you want to proceed with overwriting anyways?", true))
+			return D_O_K;
+	}
     
     if(!first_save)
         return onSaveAs();
@@ -410,6 +416,11 @@ int32_t onSave()
     
 	set_last_timed_save(nullptr);
     return D_O_K;
+}
+
+int32_t onSave()
+{
+	return onSave(true);
 }
 
 void update_recent_quest(char const* path);
@@ -526,8 +537,14 @@ bool stripExtension(char* path)
 
 int32_t onSave192()
 {
+	if (older_quest())
+	{
+		if (alert_confirm("Saving not allowed", "You are trying to downgrade a quest made in an older version. This exports a secondary 1.92 quest while saving the original in 2.55 and would result in the loss of your original files. Use \"Save as...\" to save a separate 2.55 version of your quest first and then downgrade from that."))
+			return D_O_K;
+		return D_O_K;
+	}
 	if(!saved)
-		onSave();
+		onSave(false);
 	restore_mouse();
 
 	if (disable_saving)

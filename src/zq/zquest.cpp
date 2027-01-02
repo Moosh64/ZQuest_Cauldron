@@ -741,6 +741,11 @@ bool bad_version(int32_t ver)
     return false;
 }
 
+bool older_quest()
+{
+	return header.zelda_version < ZELDA_VERSION || header.build < VERSION_BUILD;
+}
+
 zfix HeroModifiedX()
 {
     if(resize_mouse_pos)
@@ -1218,10 +1223,15 @@ int32_t onZInfo()
 	return D_O_K;
 }
 
+enum
+{
+	MENUID_QUEST_LEGACYOPTIONS
+};
+
 static NewMenu quest_menu
 {
 	{ "&Options ", onRulesDlg },
-	{ "&Legacy Options", onLegacyOpt },
+	{ "&Legacy Options", onLegacyOpt, MENUID_QUEST_LEGACYOPTIONS },
 	{ "&Test", onTestQst },
 	{ "&Items", onCustomItems },
 	{ "Ene&mies", onCustomEnemies },
@@ -1245,6 +1255,7 @@ static NewMenu paste_menu
 	{ "Paste &To All", onPasteToAll },
 	{ "Paste &All To All", onPasteAllToAll },
 };
+
 
 static NewMenu paste_item_menu
 {
@@ -26342,6 +26353,8 @@ int32_t main(int32_t argc,char **argv)
 		file_menu.disable_uid(MENUID_FILE_SAVE, saved||OverwriteProtection);
 		file_menu.disable_uid(MENUID_FILE_SAVE192, saved192 || OverwriteProtection);
 		file_menu.disable_uid(MENUID_FILE_REVERT, saved||OverwriteProtection);
+
+		quest_menu.disable_uid(MENUID_QUEST_LEGACYOPTIONS, !saved);
 		
 		fixtools_menu.disable_uid(MENUID_FIXTOOL_OLDSTRING,
 			!(get_qr(qr_OLD_STRING_EDITOR_MARGINS)
